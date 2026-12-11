@@ -49,6 +49,25 @@
   .muted{color:var(--mute);font-size:12px}
   .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:#0b1117;border:1px solid var(--line)}
   .err{color:var(--bad)}
+  /* eye cursor */
+  .ovl{position:fixed;inset:0;z-index:9000;background:#05080b;display:none}
+  .ovl.on{display:block}
+  #calDot{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 8px rgba(245,158,11,.25),0 0 30px var(--warn);transition:left .35s,top .35s}
+  #calDot.shrink{animation:shrink 1.6s linear forwards}
+  @keyframes shrink{to{transform:scale(.35)}}
+  .calMsg{position:absolute;left:0;right:0;top:50%;margin-top:40px;text-align:center;color:var(--mute);padding:0 20px;pointer-events:none}
+  #prac .tiles{position:absolute;inset:16px 16px 84px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:16px}
+  @media (max-width:600px){#prac .tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}#prac .tiles .gz:nth-child(n+5){display:none}}
+  .gz{--p:0;position:relative;border:2px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:18px;font-weight:600;cursor:pointer;overflow:hidden}
+  .gz span.e{font-size:44px}
+  .gz::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:calc(var(--p)*100%);background:var(--acc)}
+  .gz.hot{border-color:var(--acc)}
+  .gz.hit{background:#134e4a}
+  .pracbar{position:absolute;left:16px;right:16px;bottom:16px;height:52px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .pracbar label{color:var(--mute);font-size:13px;display:flex;gap:6px;align-items:center}
+  #pracMsg{flex:1;color:var(--text);font-weight:600}
+  #gcur{position:fixed;z-index:9500;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:3px solid #ef4444;box-shadow:0 0 18px rgba(239,68,68,.8);pointer-events:none;display:none;left:50%;top:50%}
+  #gcur.closed{background:rgba(239,68,68,.5)}
 </style>
 </head>
 <body>
@@ -73,7 +92,7 @@
     <div class="row" style="margin-top:10px">
       <span class="muted" id="fps">— fps</span>
       <span class="muted">·</span>
-      <label class="muted"><input type="checkbox" id="showMesh" checked style="flex:0;min-width:0"> show eye mesh</label>
+      <label class="muted"><input type="checkbox" id="showMesh" checked style="flex:none;min-width:0;width:auto"> show eye mesh</label>
     </div>
   </section>
 
@@ -110,8 +129,39 @@
         <div class="stat"><small>Attention</small><b id="attn">—</b></div>
       </div>
     </div>
+
+    <div class="card">
+      <h2>Eye cursor</h2>
+      <div class="muted">Control a pointer with your eyes. Calibrate first: follow 9 dots with your eyes while keeping your head still. Works best on a laptop at arm's length in good light.</div>
+      <div class="row" style="margin-top:10px">
+        <button id="eyeCalBtn" disabled>Calibrate eye cursor</button>
+        <button class="ghost" id="eyePracBtn" disabled>Practice board</button>
+        <button class="ghost" id="eyeOffBtn" disabled>Cursor off</button>
+      </div>
+      <div class="muted" id="eyeCurMsg" style="margin-top:8px">Not calibrated.</div>
+    </div>
   </aside>
 </main>
+
+<div class="ovl" id="calib"><div id="calDot"></div><div class="calMsg" id="calMsg">Follow the dot with your eyes. Keep your head still.</div></div>
+<div class="ovl" id="prac">
+  <div class="tiles">
+    <button class="gz" data-n="Om"><span class="e">🕉️</span>Om</button>
+    <button class="gz" data-n="Apple"><span class="e">🍎</span>Apple</button>
+    <button class="gz" data-n="Music"><span class="e">🎵</span>Music</button>
+    <button class="gz" data-n="Rocket"><span class="e">🚀</span>Rocket</button>
+    <button class="gz" data-n="Book"><span class="e">📘</span>Book</button>
+    <button class="gz" data-n="Star"><span class="e">⭐</span>Star</button>
+  </div>
+  <div class="pracbar">
+    <span id="pracMsg">Look at a tile, then hold your gaze or do a long blink.</span>
+    <label><input type="checkbox" id="dwellOn" checked style="flex:none;min-width:0;width:auto"> Gaze-hold click</label>
+    <label><input type="checkbox" id="blinkOn" checked style="flex:none;min-width:0;width:auto"> Long-blink click</label>
+    <button class="ghost" id="recalBtn">Recalibrate</button>
+    <button id="pracExit">Exit</button>
+  </div>
+</div>
+<div id="gcur"></div>
 
 <script>
 const FACEAPI_MODELS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
@@ -132,6 +182,10 @@ let calib = null, calibBuf = [];
 let gaze = {h:0, v:0};
 let blinkCount = 0, eyesClosed = false, blinkTimes = [];
 let frames = 0, fpsT = performance.now();
+let closedSince = 0, raw = null;
+let gazeModel = null, calRun = null, cursorOn = false;
+let cur = {x: innerWidth/2, y: innerHeight/2};
+let dwell = {el: null, t0: 0};
 
 // ---------- storage ----------
 function loadPeople(){ try { return JSON.parse(localStorage.getItem('facelens.people') || '[]'); } catch(e){ return []; } }
@@ -196,7 +250,7 @@ async function start(){
     $('stage').style.aspectRatio = `${video.videoWidth}/${video.videoHeight}`;
     $('cover').style.display = 'none';
     buildMatcher();
-    $('enrollBtn').disabled = false; $('calibBtn').disabled = false;
+    $('enrollBtn').disabled = false; $('calibBtn').disabled = false; $('eyeCalBtn').disabled = false;
     running = true; setStatus('Running');
     meshLoop(); apiLoop();
   } catch (e) {
@@ -249,10 +303,13 @@ function updateEyes(lm){
   const ear = (r.ear + l.ear) / 2;
 
   // blink detection
-  if (!eyesClosed && ear < 0.16) { eyesClosed = true; }
+  if (!eyesClosed && ear < 0.16) { eyesClosed = true; closedSince = performance.now(); $('gcur').classList.add('closed'); }
   else if (eyesClosed && ear > 0.21) {
     eyesClosed = false; blinkCount++; blinkTimes.push(Date.now());
     $('blinks').textContent = blinkCount;
+    $('gcur').classList.remove('closed');
+    const dur = performance.now() - closedSince;
+    if (dur > 450 && dur < 2000) onLongBlink();
   }
   blinkTimes = blinkTimes.filter(t => Date.now() - t < 60000);
   $('bpm').textContent = blinkTimes.length;
@@ -260,6 +317,9 @@ function updateEyes(lm){
   if (eyesClosed) return; // iris unreliable while closed
 
   const h = (r.h + l.h) / 2, v = (r.v + l.v) / 2;
+  raw = {h, v, t: performance.now()};
+  if (calRun) calRun.add(h, v);
+  cursorUpdate(h, v);
 
   // auto-calibrate on first 25 open-eye frames
   if (!calib) {
@@ -347,6 +407,134 @@ function updateEmotion(ex){
   const e = EMOS.find(x => x[0] === best);
   $('emoTop').textContent = `${e[1]} ${e[2]}`;
 }
+
+// ---------- eye cursor: calibration + mapping ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// features from raw gaze, normalised with the calibration's mean/std
+function feats(m, h, v){
+  const a = (h - m.mh) / m.sh, b = (v - m.mv) / m.sv;
+  return [1, a, b, a*b, a*a, b*b];
+}
+// ridge least squares: solve (X'X + λI) w = X'y
+function solve(X, y, lam){
+  const n = X[0].length, A = Array.from({length:n}, () => new Array(n+1).fill(0));
+  for (let r = 0; r < X.length; r++) for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) A[i][j] += X[r][i]*X[r][j];
+    A[i][n] += X[r][i]*y[r];
+  }
+  for (let i = 1; i < n; i++) A[i][i] += lam;
+  for (let c = 0; c < n; c++) {           // Gaussian elimination with pivoting
+    let p = c; for (let r = c+1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    const d = A[c][c] || 1e-9;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c]/d; for (let k = c; k <= n; k++) A[r][k] -= f*A[c][k]; }
+  }
+  return A.map((row, i) => row[n] / (row[i] || 1e-9));
+}
+function fitGaze(samples){
+  const mean = a => a.reduce((s,x)=>s+x,0)/a.length;
+  const std = (a, m) => Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length) || 1e-3;
+  const H = samples.map(s=>s.h), V = samples.map(s=>s.v);
+  const m = {mh: mean(H), mv: mean(V)}; m.sh = std(H, m.mh); m.sv = std(V, m.mv);
+  const X = samples.map(s => feats(m, s.h, s.v));
+  m.wx = solve(X, samples.map(s=>s.fx), 0.05);
+  m.wy = solve(X, samples.map(s=>s.fy), 0.05);
+  const err = mean(samples.map(s => { const p = predict(m, s.h, s.v); return Math.hypot((p.fx-s.fx)*innerWidth, (p.fy-s.fy)*innerHeight); }));
+  return {m, err};
+}
+function predict(m, h, v){
+  const f = feats(m, h, v), dot = w => w.reduce((s,wi,i)=>s+wi*f[i],0);
+  return {fx: dot(m.wx), fy: dot(m.wy)};   // fractions of the screen (0..1)
+}
+
+async function calibrateCursor(){
+  if (!running) return;
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch(e){}
+  $('prac').classList.remove('on');
+  $('calib').classList.add('on'); cursorOn = false; $('gcur').style.display = 'none';
+  const dot = $('calDot'), msg = $('calMsg');
+  msg.textContent = 'Follow the dot with your eyes. Keep your head still.';
+  await sleep(1200);
+  const pts = [];
+  for (const fy of [0.1, 0.5, 0.9]) for (const fx of [0.1, 0.5, 0.9]) pts.push([fx, fy]);
+  pts.push([0.5, 0.5]);
+  const samples = []; let thin = 0;
+  for (const [fx, fy] of pts) {
+    dot.classList.remove('shrink');
+    dot.style.left = (fx*100) + '%'; dot.style.top = (fy*100) + '%';
+    await sleep(700);                       // let the eyes settle on the dot
+    dot.classList.add('shrink');
+    const got = [];
+    calRun = {add: (h, v) => got.push({h, v, fx, fy})};
+    await sleep(1300);
+    calRun = null;
+    if (got.length < 5) thin++;
+    samples.push(...got);
+  }
+  dot.classList.remove('shrink');
+  if (samples.length < 30) {
+    msg.textContent = 'Could not see your eyes well enough. Improve the lighting, face the camera and try again.';
+    await sleep(2500); $('calib').classList.remove('on'); return;
+  }
+  const {m, err} = fitGaze(samples);
+  gazeModel = m; cursorOn = true;
+  $('calib').classList.remove('on');
+  $('gcur').style.display = 'block';
+  $('eyePracBtn').disabled = false; $('eyeOffBtn').disabled = false; $('eyeOffBtn').textContent = 'Cursor off';
+  $('eyeCurMsg').textContent = `Calibrated. Average error about ${Math.round(err)} px${thin ? ` (${thin} dots had few samples)` : ''}. Long blink to click.`;
+  $('prac').classList.add('on');
+}
+
+function cursorUpdate(h, v){
+  if (!cursorOn || !gazeModel) return;
+  const p = predict(gazeModel, h, v);
+  const tx = Math.min(innerWidth-4, Math.max(4, p.fx*innerWidth));
+  const ty = Math.min(innerHeight-4, Math.max(4, p.fy*innerHeight));
+  const d = Math.hypot(tx-cur.x, ty-cur.y);
+  const a = d > 160 ? 0.5 : 0.18;           // move fast on big jumps, steady when fixating
+  cur.x += (tx-cur.x)*a; cur.y += (ty-cur.y)*a;
+  const g = $('gcur'); g.style.left = cur.x + 'px'; g.style.top = cur.y + 'px';
+  dwellCheck();
+}
+
+function targetAt(){
+  const el = document.elementFromPoint(cur.x, cur.y);
+  return el ? el.closest('#prac .gz') : null;
+}
+function dwellCheck(){
+  const el = targetAt();
+  if (el !== dwell.el) {
+    if (dwell.el) { dwell.el.classList.remove('hot'); dwell.el.style.setProperty('--p', 0); }
+    dwell = {el, t0: performance.now()};
+    if (el) el.classList.add('hot');
+  }
+  if (!el || !$('dwellOn').checked) return;
+  const p = Math.min(1, (performance.now() - dwell.t0) / 1200);
+  el.style.setProperty('--p', p);
+  if (p >= 1) { gazeClick(el); dwell.t0 = performance.now() + 800; }
+}
+function onLongBlink(){
+  if (!cursorOn || !$('blinkOn').checked) return;
+  const el = targetAt(); if (el) gazeClick(el);
+}
+function gazeClick(el){
+  el.click();
+  el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 400);
+}
+
+$('eyeCalBtn').onclick = calibrateCursor;
+$('recalBtn').onclick = calibrateCursor;
+$('eyePracBtn').onclick = () => { $('prac').classList.add('on'); };
+$('pracExit').onclick = () => { $('prac').classList.remove('on'); try { document.fullscreenElement && document.exitFullscreen(); } catch(e){} };
+$('eyeOffBtn').onclick = () => {
+  cursorOn = !cursorOn; $('gcur').style.display = cursorOn ? 'block' : 'none';
+  $('eyeOffBtn').textContent = cursorOn ? 'Cursor off' : 'Cursor on';
+};
+document.querySelectorAll('#prac .gz').forEach(b => b.onclick = () => {
+  $('pracMsg').textContent = `Selected: ${b.querySelector('.e').textContent} ${b.dataset.n}`;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('prac').classList.remove('on'); } });
 
 // ---------- drawing (canvas is mirrored to match the video) ----------
 function draw(){
