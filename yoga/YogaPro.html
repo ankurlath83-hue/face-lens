@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1024">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>YogaPro</title>
+<meta name="description" content="YogaPro — yoga with live pose scoring, hands-free Surya Namaskar, pranayama and Om Namah Shivaya japa counted by the microphone. Runs in the browser; nothing leaves your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%230F1024'/%3E%3Ccircle cx='54' cy='54' r='30' fill='none' stroke='%23FFB703' stroke-width='4'/%3E%3Cpath d='M54 42V79M54 60l9 7-8 3M54 44l-9-8.5 7-8.5M54 44l9-8.5-7-8.5' stroke='%23fff' stroke-width='3.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='54' cy='37.4' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Hind:wght@400;600;700&display=swap" rel="stylesheet">
+<style>/* VOICE: calm studio coach. IDEA: a mirror on a mat. PICTURE: the live stage and the breath/mala circles.
+   COLOUR: deep indigo night, saffron accent, green/red only for form. TYPE: Space Grotesk + Hind (Devanagari). LAYOUT: one task per screen. */
+:root{--bg:#0f1024;--bg2:#0b0a1e;--card:#1a1c38;--ink:#eef0ff;--mut:#b4b7d6;--acc:#ffb703;--good:#3ee07a;--bad:#ff5a5a;--air:#7fd8ff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Hind,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.score,.n,.c{font-family:"Space Grotesk",Hind,system-ui,sans-serif}
+button,label.pill{font:600 15px Hind,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.scr{display:none;min-height:100%;min-height:100dvh}.scr.on{display:block}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;min-width:48px;padding:0 16px;border-radius:999px;border:0;background:#ffffff22;white-space:nowrap}
+.pill.on{background:var(--acc);color:#111}
+.row{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none;align-items:center}.row::-webkit-scrollbar{display:none}
+.row2{display:flex;gap:10px;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.big2{flex:1;min-height:58px;border-radius:16px;border:0;background:var(--card);font-size:17px;font-weight:700}
+.go{width:100%;min-height:58px;border-radius:16px;border:0;background:var(--acc);color:#111;font-size:18px;font-weight:700;margin-top:6px}
+.meta{color:var(--mut);font-size:14px}.center{text-align:center}.accent{color:var(--acc)}.big{font-size:20px}
+.fine{color:#8a8db0;font-size:12px;margin:4px 2px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 18px;border-radius:999px;z-index:50;font-weight:600}
+
+/* home */
+.home{max-width:620px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));display:grid;gap:14px;
+  background:linear-gradient(#151638,var(--bg2));min-height:100dvh}
+.hrow{display:flex;align-items:center;gap:8px}.hrow>div:first-child{flex:1}
+.home h1{margin:0;font-size:32px;line-height:1.05;color:var(--acc)}.greet{font-size:17px}
+.hbtns{display:flex;gap:8px}
+.todayCard{display:grid;grid-template-columns:1fr 1fr;background:#ffffff14;border-radius:18px;padding:14px 16px}
+.todayCard small{display:block;color:var(--mut);font-size:13px}.todayCard b{font:700 30px "Space Grotesk",Hind,sans-serif}
+.tile{display:flex;align-items:center;gap:14px;min-height:92px;padding:14px 18px;border:0;border-radius:20px;color:#fff;text-align:left}
+.tile .ti{font-size:40px;line-height:1}.tile b{display:block;font-size:21px}.tile small{font-size:14px;opacity:.92;font-weight:400}.tile i{margin-left:auto;font-style:normal;font-size:32px}
+.t1{background:linear-gradient(90deg,#2b5bd7,#2b5bd78c)}.t2{background:linear-gradient(90deg,#e07a00,#e07a008c)}
+.t3{background:linear-gradient(90deg,#1c8c8c,#1c8c8c8c)}.t4{background:linear-gradient(90deg,#7a3fb8,#7a3fb88c)}
+.wide{min-height:54px;border-radius:16px;border:0;background:#ffffff18;font-size:16px}
+
+/* asana stage */
+#s-asana{background:#000}
+.stage{position:fixed;inset:0;overflow:hidden;background:#000}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage video.mirror{transform:scaleX(-1)}
+.stage #cv{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));background:#0f1024c4;border-radius:18px;padding:12px 14px;backdrop-filter:blur(6px)}
+.hudTop{display:flex;align-items:center;gap:10px}
+#thumb{width:58px;height:58px;flex:none;background:#ffffff18;border-radius:12px}
+.hudName{flex:1}.hudName h2{margin:0;font-size:clamp(18px,5vw,22px);line-height:1.15;color:var(--acc)}
+.sub{color:var(--mut);font-size:13px;line-height:1.3}
+.score{font-size:clamp(38px,11vw,50px);font-weight:700;line-height:1}
+.fix{font-weight:600;font-size:17px;margin-top:6px;color:var(--acc)}.fix.good{color:var(--good)}
+.hrow2{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.breathTxt{color:var(--air);font-weight:700;font-size:18px;margin-top:6px}
+.bar{height:6px;border-radius:3px;background:#ffffff22;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.panel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.checks{background:#0f1024c4;border-radius:18px;padding:10px 14px;cursor:pointer}
+.checks .t{color:var(--mut);font-size:13px}
+.checks .ck{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:6px;font-size:15px;padding:2px 0}
+.ok{color:var(--good)}.no{color:var(--bad)}
+.chip{flex:none;min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#000b;color:#fff}.chip.on{background:var(--acc);color:#111}
+.suryaCard{background:#0f1024e0;border-radius:18px;padding:12px;display:grid;gap:8px;width:100%}
+.ctrl{display:flex;gap:8px;width:100%}.ctrl button{flex:1;min-height:58px;border:0;border-radius:16px;background:#1a1c38e8;font-size:17px;font-weight:700}
+.overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;background:#0f1024ee;gap:12px}
+@media (orientation:landscape) and (max-height:600px),(min-width:900px) and (orientation:landscape){
+  .hud{right:auto;width:min(400px,42vw);max-height:calc(55vh);overflow:auto}
+  .panel{right:auto;width:min(400px,42vw);top:auto;max-height:42vh;overflow:auto}
+}
+
+/* pages */
+.page{max-width:640px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));min-height:100dvh;background:var(--bg2)}
+.ptop{display:flex;align-items:center;gap:8px}.ptop h2{margin:0;font-size:24px}
+.link{min-height:48px;border:0;background:none;color:var(--acc);font-size:16px;padding:0 8px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-top:10px}
+.ex{cursor:pointer;border:2px solid transparent}.ex.on{border-color:var(--acc)}
+.ex b{font-size:18px}.ex .pt{float:right;color:var(--mut);font-size:13px}.ex .how{margin-top:6px}.ex .cau{margin-top:6px;font-size:13px;color:#ffb38a}
+.lab{color:var(--mut);font-size:14px;margin:10px 0 2px}
+.circle,.mala{position:relative;aspect-ratio:1;width:min(92vw,440px);margin:8px auto;border-radius:50%}
+.circle canvas,.mala canvas{position:absolute;inset:0;width:100%;height:100%}
+.circle .lbl,.mala .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 16%;pointer-events:none}
+.circle .lbl b{font-size:clamp(18px,5.5vw,24px)}.n{font-size:clamp(44px,13vw,60px);font-weight:700;color:var(--acc)}
+.mala{cursor:pointer;user-select:none}.c{font-size:clamp(56px,16vw,76px);font-weight:700}.msub{color:var(--mut)}
+.mantra{font-size:32px}
+.lvl{height:10px;border-radius:5px;background:#ffffff22;position:relative;overflow:hidden;margin:6px 0}
+.lvl i{position:absolute;left:0;top:0;bottom:0;background:#9fb4ff}.lvl b{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:33.3%}
+.totals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-radius:16px;padding:12px;margin-top:8px;text-align:center}
+.totals b{display:block;font-size:18px}.totals small{color:var(--mut);font-size:11px}
+.sess .l{display:flex;justify-content:space-between;gap:8px}.sess .wk{color:#ff8a8a;font-size:13px}
+.fig{position:relative;height:170px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+
+.sheet{position:fixed;inset:0;background:#0008;z-index:40;display:grid;place-items:end center}
+.sheetIn{width:min(560px,100%);max-height:85dvh;overflow:auto;background:#1a1c38;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+
+@media print{body{background:#fff;color:#000}.scr{display:none!important}#s-history.on{display:block!important}
+  #s-history .page>*:not(#report){display:none}#report{display:block!important}}
+.rep{background:#fff;color:#16172b;border-radius:14px;overflow:hidden;margin-top:12px}
+.rep .hd{background:#16172b;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.rep .hd b{color:#ffb703;font:700 22px "Space Grotesk",sans-serif}.rep .bd{padding:12px 16px}
+.rep .barr{height:14px;background:#ecebe4;border-radius:8px;overflow:hidden}.rep .barr i{display:block;height:100%}
+.rep .ps{border-top:1px solid #e2dfd8;padding:8px 0;font-size:14px}
+</style>
+</head>
+<body>
+<!-- HOME -->
+<section class="scr on" id="s-home">
+  <div class="home">
+    <div class="hrow">
+      <div><h1>YogaPro</h1><div class="greet" id="greet"></div></div>
+      <div class="hbtns"><button class="pill" id="hVoice">🔊</button><button class="pill" id="hLang">हिंदी</button></div>
+    </div>
+    <div class="todayCard">
+      <div><small data-t="आज|Today"></small><b><span id="hMin">0</span> <span data-t="मिनट|min"></span></b></div>
+      <div><small data-t="लगातार दिन|Day streak"></small><b id="hStreak">0</b></div>
+    </div>
+    <button class="tile t1" data-go="asana"><span class="ti">🧘</span><span><b data-t="आसन|Asanas"></b><small data-t="34 आसन · कैमरा आपकी मुद्रा जाँचता है|34 poses · the camera checks your form"></small></span><i>›</i></button>
+    <button class="tile t2" data-go="surya"><span class="ti">☀</span><span><b data-t="सूर्य नमस्कार|Surya Namaskar"></b><small data-t="12 चरण, अपने आप आगे · श्वास के साथ|12 steps, hands-free · with the breath"></small></span><i>›</i></button>
+    <button class="tile t3" data-go="breath"><span class="ti">🌬</span><span><b data-t="प्राणायाम|Pranayama"></b><small data-t="अनुलोम विलोम, भ्रामरी, कपालभाति…|Anulom Vilom, Bhramari, Kapalbhati…"></small></span><i>›</i></button>
+    <button class="tile t4" data-go="japa"><span class="ti">🕉</span><span><b data-t="ध्यान · जाप|Meditation · Japa"></b><small data-t="ॐ नमः शिवाय — माइक से गिनती, 108 मनकों की माला|Om Namah Shivaya — mic counting, 108-bead mala"></small></span><i>›</i></button>
+    <button class="wide" data-go="history">📈 <span data-t="प्रगति और इतिहास|Progress & history"></span></button>
+    <p class="fine" data-t="सब कुछ इसी डिवाइस पर — कोई खाता नहीं, कोई अपलोड नहीं। अभ्यास मार्गदर्शन है, चिकित्सा सलाह नहीं।|Everything stays on this device — no account, no uploads. A practice guide, not medical advice."></p>
+    <p class="fine" id="secureNote" hidden></p>
+  </div>
+</section>
+
+<!-- ASANA / SURYA -->
+<section class="scr" id="s-asana">
+  <div class="stage" id="stage">
+    <video id="video" playsinline muted></video>
+    <canvas id="cv"></canvas>
+    <div class="hud" id="hud">
+      <div class="hudTop">
+        <canvas id="thumb" width="116" height="116"></canvas>
+        <div class="hudName"><div class="sub" id="flowLine"></div><h2 id="pName"></h2><div class="sub" id="pSub"></div></div>
+        <div class="score" id="score">–</div>
+      </div>
+      <div id="breathRow" hidden><div class="breathTxt" id="breathTxt"></div><div class="bar"><i id="stepBar"></i></div></div>
+      <div class="fix" id="fix"></div>
+      <div class="meta" id="hold"></div>
+      <div class="hrow2">
+        <button class="pill" id="aBack">←</button><button class="pill" id="aVoice">🔊</button><button class="pill on" id="aGhost">👻</button>
+        <button class="pill" id="aCam">📷</button><button class="pill" id="aSet">⚙</button>
+      </div>
+    </div>
+    <div class="panel" id="panel">
+      <div class="checks" id="checks"></div>
+      <div class="row" id="cats"></div>
+      <div class="row" id="chips"></div>
+    </div>
+    <div class="overlay" id="camMsg" hidden></div>
+  </div>
+</section>
+
+<!-- BREATH -->
+<section class="scr" id="s-breath">
+  <div class="page">
+    <div class="ptop"><button class="link" data-go="home">← <span data-t="वापस|Back"></span></button><h2>🌬 <span data-t="प्राणायाम|Pranayama"></span></h2></div>
+    <div id="bChoose"></div>
+    <div id="bPlay" hidden>
+      <div class="center"><b id="bName" class="accent big"></b><div class="meta" id="bLeft"></div></div>
+      <div class="circle"><canvas id="bCv"></canvas><div class="lbl"><b id="bCue"></b><div class="n" id="bNum"></div></div></div>
+      <div class="row2"><button class="big2" id="bPause"></button><button class="big2" id="bStop"></button></div>
+    </div>
+  </div>
+</section>
+
+<!-- JAPA / MEDITATION -->
+<section class="scr" id="s-japa">
+  <div class="page">
+    <div class="ptop"><button class="link" data-go="home">← <span data-t="वापस|Back"></span></button><h2>🕉 <span data-t="ध्यान · जाप|Meditation · Japa"></span></h2></div>
+    <div id="mChoose"></div>
+    <div id="mPlay" hidden>
+      <div class="center"><b id="mMantra" class="accent mantra"></b></div>
+      <div class="mala" id="mala"><canvas id="mCv"></canvas><div class="lbl"><div class="c" id="mCount">0</div><div id="mSub" class="msub"></div></div></div>
+      <div class="lvl" id="mLvlWrap"><i id="mLvl"></i><b id="mTrig"></b></div>
+      <p class="meta center" id="mHint"></p>
+      <div class="row2"><button class="big2" id="mMinus">−1</button><button class="big2" id="mPause"></button><button class="big2" id="mStop"></button></div>
+    </div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section class="scr" id="s-history">
+  <div class="page">
+    <div class="ptop"><button class="link" data-go="home">← <span data-t="वापस|Back"></span></button><h2 data-t="आपकी प्रगति|Your progress"></h2></div>
+    <div class="totals" id="totals"></div>
+    <div id="chartBox"></div>
+    <div id="hist"></div>
+    <div class="row" style="margin-top:14px"><button class="pill" id="exportBtn">⬇ <span data-t="बैकअप सेव करें|Save backup"></span></button>
+      <label class="pill">⬆ <span data-t="बैकअप लोड करें|Load backup"></span><input type="file" id="importIn" accept="application/json" hidden></label></div>
+    <div id="report"></div>
+  </div>
+</section>
+
+<!-- SETTINGS SHEET -->
+<div class="sheet" id="sheet" hidden><div class="sheetIn" id="sheetIn"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>// Yoga Darpan pose engine (preview + tests). Mirrors app/.../PoseLib.kt.
+const IDX = {N:0,LS:11,RS:12,LE:13,RE:14,LW:15,RW:16,LH:23,RH:24,LK:25,RK:26,LA:27,RA:28,LHE:29,RHE:30,LF:31,RF:32};
+const PARTS = ['S','E','W','H','K','A'];
+const deg = r => r * 180 / Math.PI;
+
+function sideRule(rule, j, w, h) {
+  // true = primary side is the person's LEFT
+  const ang = (a,b,c) => angJ(j[a], j[b], j[c], w, h);
+  switch (rule) {
+    case 'lowerAnkle': return j[27].y > j[28].y;
+    case 'bentKnee': return ang(23,25,27) < ang(24,26,28);
+    case 'lowerWrist': return j[15].y > j[16].y;
+    case 'visible': { const s = ids => ids.reduce((a,i)=>a+(j[i].v??1),0);
+      return s([11,13,15,23,25,27]) >= s([12,14,16,24,26,28]); }
+    default: return true;
+  }
+}
+function angJ(A,B,C,w,h){const ax=(A.x-B.x)*w,ay=(A.y-B.y)*h,cx=(C.x-B.x)*w,cy=(C.y-B.y)*h;const m=Math.hypot(ax,ay)*Math.hypot(cx,cy);
+  return m<1e-6?0:deg(Math.acos(Math.max(-1,Math.min(1,(ax*cx+ay*cy)/m))));}
+
+function resolver(j, primaryL) {
+  const mid = (a,b) => ({x:(j[a].x+j[b].x)/2, y:(j[a].y+j[b].y)/2, v:Math.min(j[a].v??1,j[b].v??1)});
+  const map = name => {
+    if (name === 'MS') return {pt: mid(11,12), ids:[11,12]};
+    if (name === 'MH') return {pt: mid(23,24), ids:[23,24]};
+    let n = name;
+    if (name[0] === 'p') n = (primaryL ? 'L' : 'R') + name.slice(1);
+    else if (name[0] === 'o') n = (primaryL ? 'R' : 'L') + name.slice(1);
+    const i = IDX[n]; return {pt: j[i], ids:[i]};
+  };
+  return map;
+}
+
+function measure(spec, R, w, h, ids) {
+  if (typeof spec === 'number') return spec;
+  const [op, ...a] = spec;
+  const P = n => { const r = R(n); ids.push(...r.ids); return r.pt; };
+  const dist = (A,B) => Math.hypot((A.x-B.x)*w, (A.y-B.y)*h);
+  const tiltH = (A,B) => deg(Math.atan2(Math.abs((B.y-A.y)*h), Math.abs((B.x-A.x)*w)));
+  switch (op) {
+    case 'ang': return angJ(P(a[0]), P(a[1]), P(a[2]), w, h);
+    case 'tiltH': return tiltH(P(a[0]), P(a[1]));
+    case 'tiltV': return 90 - tiltH(P(a[0]), P(a[1]));
+    case 'rdist': return dist(P(a[0]),P(a[1])) / Math.max(dist(P(a[2]),P(a[3])), 1);
+    case 'rdx': return Math.abs(P(a[0]).x-P(a[1]).x)*w / Math.max(dist(P(a[2]),P(a[3])), 1);
+    case 'rabove': { const A=P(a[0]), B=P(a[1]); return (B.y-A.y)*h / Math.max(dist(P(a[2]),P(a[3])), 1); }
+    case 'min': return Math.min(measure(a[0],R,w,h,ids), measure(a[1],R,w,h,ids));
+    case 'max': return Math.max(measure(a[0],R,w,h,ids), measure(a[1],R,w,h,ids));
+    case 'dev': return Math.abs(a[0] - measure(a[1],R,w,h,ids));
+  }
+  throw new Error('bad measure ' + op);
+}
+
+const credit = c => { const [lo,hi,mg] = c.r; const off = c.value<lo?lo-c.value:c.value>hi?c.value-hi:0; return Math.max(0, Math.min(1, 1-off/mg)); };
+const pass = c => c.value >= c.r[0] && c.value <= c.r[1];
+
+function visibleEnough(pose, j) {
+  const ok = i => (j[i].v ?? 1) >= 0.5;
+  if (pose.need === 'all') return [0,11,12,13,14,15,16,23,24,25,26,27,28].every(ok);
+  return [11,13,15,23,25,27].every(ok) || [12,14,16,24,26,28].every(ok);
+}
+
+function evaluate(pose, j, w, h) {
+  if (!visibleEnough(pose, j)) return {missing:true, score:0, checks:[]};
+  const primaryL = sideRule(pose.rule, j, w, h);
+  const R = resolver(j, primaryL);
+  const checks = pose.checks.map(c => { const ids = []; const value = measure(c.m, R, w, h, ids); return {...c, value, joints: ids}; });
+  const score = Math.round(checks.reduce((s,c)=>s+credit(c),0) / checks.length * 100);
+  return {missing:false, score, checks, primaryL};
+}
+
+// ---- facing (side-view poses): +1 = front of body points to +x ----
+function facing(pose, j) {
+  if (pose.facing === 'head') return Math.sign(j[0].x - (j[23].x+j[24].x)/2) || 1;
+  if (pose.facing === 'shin') { const L = sideRule('visible', j, 1, 1); return Math.sign(L ? j[25].x-j[27].x : j[26].x-j[28].x) || 1; }
+  const d = (j[31].x - j[29].x) + (j[32].x - j[30].x); return Math.sign(d) || 1; // toes
+}
+
+function templateJoints(pose) {
+  const j = Array.from({length:33}, () => ({x:0,y:0,v:0}));
+  for (const k in pose.t) { const p = pose.t[k]; if (p) j[IDX[k]] = {x:p[0]/600, y:p[1]/800, v:.95}; }
+  for (const i of [1,2,3,4,5,6,7,8,9,10]) j[i] = {...j[0]};
+  // feet, consistent with the declared facing
+  const f = pose.sideView ? pose.face : 0;
+  for (const [a,he,ft] of [[27,29,31],[28,30,32]]) { const A=j[a];
+    j[he] = {x:A.x - f*0.012, y:A.y + 0.018, v:A.v};
+    j[ft] = {x:A.x + (f ? f*0.04 : (a===27?0.012:-0.012)), y:A.y + (pose.sideView?0.012:0.032), v:A.v}; }
+  if (pose.sideView && pose.rule === 'visible') for (const s of [12,14,16,24,26,28]) j[s] = {...j[s], v:.6};
+  return j;
+}
+
+const SWAP = {11:12,12:11,13:14,14:13,15:16,16:15,23:24,24:23,25:26,26:25,27:28,28:27};
+
+// ---- Ghost: template directions, the user's own segment lengths, anchored at the user's hips ----
+function buildGhost(pose, u, w, h) {
+  if ([11,12,23,24].some(i => (u[i].v??1) < .5)) return null;
+  const t = {}; for (const k in pose.t) if (pose.t[k]) t[IDX[k]] = {x: pose.t[k][0], y: pose.t[k][1]};
+  // Try the clean pose as drawn, mirrored, left/right swapped, and both; keep the one closest to the user.
+  const variants = [t];
+  const mir = T => { const s = {}; for (const k in T) s[k] = {x: 600 - T[k].x, y: T[k].y}; return s; };
+  const swp = T => { const s = {}; for (const k in T) s[SWAP[k] ?? k] = T[k]; return s; };
+  variants.push(mir(t), swp(t), mir(swp(t)));
+  let best = null, bestErr = Infinity;
+  for (const T of variants) {
+    const g = ghostFrom(T, u, w, h);
+    let e = 0; for (const i of [0,11,12,13,14,15,16,23,24,25,26,27,28]) if ((u[i].v??1) >= .5) e += Math.hypot((g[i].x-u[i].x)*w, (g[i].y-u[i].y)*h);
+    if (e < bestErr) { bestErr = e; best = g; }
+  }
+  return best;
+}
+
+function ghostFrom(T, u, w, h) {
+  const U = i => ({x: u[i].x*w, y: u[i].y*h});
+  const len = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  const mid = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
+  const vis = i => (u[i].v ?? 1) >= .5;
+  const seg = (a,b) => vis(a)&&vis(b) ? len(U(a),U(b)) : len(U(SWAP[a]),U(SWAP[b]));
+  const go = (from, tf, tt, L) => { const d = Math.max(len(tf,tt), 1e-3); return {x: from.x + (tt.x-tf.x)/d*L, y: from.y + (tt.y-tf.y)/d*L}; };
+  const uHip = mid(U(23),U(24)), tHip = mid(T[23],T[24]), uSh = mid(U(11),U(12)), tSh = mid(T[11],T[12]);
+  const torso = Math.max(len(uSh,uHip), 1);
+  const halfHip = Math.max(len(U(23),uHip), torso*0.05), halfSh = Math.max(len(U(11),uSh), torso*0.05);
+  const gSh = go(uHip, tHip, tSh, torso), o = {};
+  const tHalfHip = len(T[23], tHip), tHalfSh = len(T[11], tSh);
+  for (const [H,K,A,S,E,W] of [[23,25,27,11,13,15],[24,26,28,12,14,16]]) {
+    o[H] = tHalfHip < 2 ? {...uHip} : go(uHip, tHip, T[H], halfHip);
+    o[K] = go(o[H], T[H], T[K], seg(H,K)); o[A] = go(o[K], T[K], T[A], seg(K,A));
+    o[S] = tHalfSh < 2 ? {...gSh} : go(gSh, tSh, T[S], halfSh);
+    o[E] = go(o[S], T[S], T[E], seg(S,E)); o[W] = go(o[E], T[E], T[W], seg(E,W));
+  }
+  o[0] = go(gSh, tSh, T[0], Math.max(vis(0) ? len(U(0),uSh) : 0, torso*0.3));
+  return Array.from({length:33}, (_,i) => { const p = o[i] || o[0]; return {x:p.x/w, y:p.y/h, v: o[i] ? 1 : 0}; });
+}
+
+function biggestGap(u, g, w, h) {
+  const ids = [13,14,15,16,25,26,27,28,11,12];
+  const torso = Math.hypot((u[11].x+u[12].x-u[23].x-u[24].x)/2*w, (u[11].y+u[12].y-u[23].y-u[24].y)/2*h);
+  let best = null, bd = 0;
+  for (const i of ids) { if ((u[i].v??1) <= .5) continue; const d = Math.hypot((u[i].x-g[i].x)*w, (u[i].y-g[i].y)*h); if (d > bd) { bd = d; best = i; } }
+  return bd > torso*.25 ? best : null;
+}
+
+// ---- Demo: drift the template out of form (bend arm and lower leg, lean torso) ----
+function demoJoints(pose, t) {
+  const j = templateJoints(pose);
+  if (t <= 0) return j;
+  const P = sideRule(pose.rule, j, 600, 800);
+  const [S,E,W,H,K,A] = P ? [11,13,15,23,25,27] : [12,14,16,24,26,28];
+  const rot = (ids, c, a) => { const cx=j[c].x*600, cy=j[c].y*800, ca=Math.cos(a), sa=Math.sin(a);
+    for (const i of ids) { const x=j[i].x*600-cx, y=j[i].y*800-cy; j[i] = {...j[i], x:(cx+x*ca-y*sa)/600, y:(cy+x*sa+y*ca)/800}; } };
+  const feet = A===27 ? [29,31] : [30,32];
+  rot([A, ...feet], K, 0.45*t);
+  rot([W], E, -0.6*t);
+  rot([E, W], S, 0.3*t);
+  const mh = {x:(j[23].x+j[24].x)/2, y:(j[23].y+j[24].y)/2};
+  const cx = mh.x*600, cy = mh.y*800, a = 0.16*t, ca=Math.cos(a), sa=Math.sin(a);
+  for (const i of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]) { const x=j[i].x*600-cx, y=j[i].y*800-cy; j[i] = {...j[i], x:(cx+x*ca-y*sa)/600, y:(cy+x*sa+y*ca)/800}; }
+  return j;
+}
+
+if (typeof module !== 'undefined') module.exports = {IDX, evaluate, buildGhost, biggestGap, demoJoints, templateJoints, facing, sideRule, credit, pass};
+</script>
+<script>const DATA={poses:{"poses":[{"id":"tadasana","name":"Tadasana","hi":"ताड़ासन","en":"Mountain","cat":"Standing","view":"Face the phone","viewHi":"फ़ोन की ओर मुँह कीजिए","rule":"none","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Knees straight","f":"Straighten both knees","h":"दोनों घुटने सीधे कीजिए","m":["min",["ang","LH","LK","LA"],["ang","RH","RK","RA"]],"r":[170,180,20],"u":"°"},{"n":"Hips level","f":"Level your hips","h":"कूल्हे बराबर कीजिए","m":["tiltH","LH","RH"],"r":[0,6,10],"u":"°"},{"n":"Shoulders level","f":"Level your shoulders","h":"कंधे बराबर कीजिए","m":["tiltH","LS","RS"],"r":[0,6,10],"u":"°"},{"n":"Body upright","f":"Stand tall, don't lean","h":"सीधे खड़े रहिए, झुकिए मत","m":["tiltV","MS","MH"],"r":[0,6,12],"u":"°"},{"n":"Feet under hips","f":"Bring feet hip-width or closer","h":"पैर थोड़े पास लाइए","m":["rdist","LA","RA","LS","RS"],"r":[0,1.1,0.8],"u":"×"},{"n":"Arms long by sides","f":"Relax arms straight by your sides","h":"हाथ सीधे बगल में ढीले छोड़िए","m":["max",["ang","LH","LS","LE"],["ang","RH","RS","RE"]],"r":[0,25,25],"u":"°"},{"n":"Head centred","f":"Centre your head over your body","h":"सिर शरीर के बीच में रखिए","m":["rdx","N","MS","LS","RS"],"r":[0,0.2,0.3],"u":"×"}],"t":{"N":[300,120],"LS":[360,200],"RS":[240,200],"LE":[370,320],"RE":[230,320],"LW":[372,430],"RW":[228,430],"LH":[335,420],"RH":[265,420],"LK":[332,580],"RK":[268,580],"LA":[330,740],"RA":[270,740]}},{"id":"urdhva_hastasana","name":"Urdhva Hastasana","hi":"ऊर्ध्व हस्तासन","en":"Upward Salute","cat":"Standing","view":"Face the phone","viewHi":"फ़ोन की ओर मुँह कीजिए","rule":"none","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Knees straight","f":"Straighten both knees","h":"दोनों घुटने सीधे कीजिए","m":["min",["ang","LH","LK","LA"],["ang","RH","RK","RA"]],"r":[170,180,20],"u":"°"},{"n":"Hips level","f":"Level your hips","h":"कूल्हे बराबर कीजिए","m":["tiltH","LH","RH"],"r":[0,6,10],"u":"°"},{"n":"Body upright","f":"Stand tall, don't lean","h":"सीधे खड़े रहिए, झुकिए मत","m":["tiltV","MS","MH"],"r":[0,6,12],"u":"°"},{"n":"Arms overhead","f":"Raise both arms beside your ears","h":"दोनों हाथ कानों के पास ऊपर उठाइए","m":["min",["ang","LH","LS","LE"],["ang","RH","RS","RE"]],"r":[155,180,35],"u":"°"},{"n":"Arms straight","f":"Straighten both arms","h":"दोनों हाथ सीधे कीजिए","m":["min",["ang","LS","LE","LW"],["ang","RS","RE","RW"]],"r":[155,180,25],"u":"°"},{"n":"Hands together","f":"Bring your palms together overhead","h":"हथेलियां ऊपर मिलाइए","m":["rdist","LW","RW","LS","RS"],"r":[0,0.6,0.6],"u":"×"}],"t":{"N":[300,120],"LS":[360,200],"RS":[240,200],"LE":[355,100],"RE":[245,100],"LW":[312,18],"RW":[288,18],"LH":[335,420],"RH":[265,420],"LK":[332,580],"RK":[268,580],"LA":[330,740],"RA":[270,740]}},{"id":"vrikshasana","name":"Vrikshasana","hi":"वृक्षासन","en":"Tree","cat":"Balance","view":"Face the phone","viewHi":"फ़ोन की ओर मुँह कीजिए","rule":"lowerAnkle","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Standing leg straight","f":"Straighten your standing leg","h":"खड़े पैर को सीधा कीजिए","m":["ang","pH","pK","pA"],"r":[170,180,20],"u":"°"},{"n":"Lifted knee bent","f":"Bend the lifted knee more","h":"उठे हुए घुटने को और मोड़िए","m":["ang","oH","oK","oA"],"r":[0,80,40],"u":"°"},{"n":"Foot high on leg","f":"Slide the foot higher, above the knee","h":"पैर को घुटने से ऊपर ले जाइए","m":["rabove","oA","pK","pH","pK"],"r":[0.1,2,0.6],"u":"×"},{"n":"Knee opens to the side","f":"Open the lifted knee out to the side","h":"उठे घुटने को बगल की ओर खोलिए","m":["rdist","oK","pK","pH","pK"],"r":[0.6,3,0.4],"u":"×"},{"n":"Hips level","f":"Level your hips","h":"कूल्हे बराबर कीजिए","m":["tiltH","LH","RH"],"r":[0,6,10],"u":"°"},{"n":"Body upright","f":"Stand tall, don't lean","h":"सीधे खड़े रहिए, झुकिए मत","m":["tiltV","MS","MH"],"r":[0,6,12],"u":"°"},{"n":"Arms overhead","f":"Raise both arms beside your ears","h":"दोनों हाथ कानों के पास ऊपर उठाइए","m":["min",["ang","LH","LS","LE"],["ang","RH","RS","RE"]],"r":[155,180,35],"u":"°"}],"t":{"N":[300,140],"LS":[245,220],"RS":[355,220],"LE":[255,110],"RE":[345,110],"LW":[285,30],"RW":[315,30],"LH":[270,430],"RH":[330,430],"LK":[272,590],"RK":[440,540],"LA":[274,750],"RA":[300,520]}},{"id":"virabhadrasana2","name":"Virabhadrasana II","hi":"वीरभद्रासन २","en":"Warrior II","cat":"Standing","view":"Face the phone, legs wide","viewHi":"फ़ोन की ओर मुँह, पैर चौड़े","rule":"bentKnee","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Front knee at 90°","f":"Bend the front knee towards 90°","h":"आगे का घुटना और मोड़िए","m":["ang","pH","pK","pA"],"r":[85,110,30],"u":"°"},{"n":"Knee over ankle","f":"Stack the front knee over the ankle","h":"आगे का घुटना टखने के ठीक ऊपर रखिए","m":["rdx","pK","pA","pK","pA"],"r":[0,0.25,0.3],"u":"×"},{"n":"Back leg straight","f":"Straighten the back leg","h":"पीछे का पैर सीधा कीजिए","m":["ang","oH","oK","oA"],"r":[165,180,20],"u":"°"},{"n":"Wide stance","f":"Step your feet wider apart","h":"पैर और चौड़े कीजिए","m":["rdist","LA","RA","LS","RS"],"r":[2.5,6,1],"u":"×"},{"n":"Body upright","f":"Keep your chest over your hips","h":"छाती को कूल्हों के ऊपर रखिए","m":["tiltV","MS","MH"],"r":[0,8,12],"u":"°"},{"n":"Arms level","f":"Lift both arms to shoulder height","h":"दोनों हाथ कंधे की ऊंचाई तक उठाइए","m":["max",["dev",90,["ang","LH","LS","LW"]],["dev",90,["ang","RH","RS","RW"]]],"r":[0,12,20],"u":"°"},{"n":"Arms straight","f":"Straighten both arms","h":"दोनों हाथ सीधे कीजिए","m":["min",["ang","LS","LE","LW"],["ang","RS","RE","RW"]],"r":[155,180,25],"u":"°"}],"t":{"N":[300,170],"LS":[355,250],"RS":[245,250],"LE":[450,252],"RE":[150,252],"LW":[545,254],"RW":[55,254],"LH":[330,450],"RH":[270,450],"LK":[470,480],"RK":[200,590],"LA":[475,700],"RA":[130,730]}},{"id":"trikonasana","name":"Trikonasana","hi":"त्रिकोणासन","en":"Triangle","cat":"Standing","view":"Face the phone, legs wide","viewHi":"फ़ोन की ओर मुँह, पैर चौड़े","rule":"lowerWrist","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Both legs straight","f":"Straighten both knees","h":"दोनों घुटने सीधे कीजिए","m":["min",["ang","LH","LK","LA"],["ang","RH","RK","RA"]],"r":[165,180,20],"u":"°"},{"n":"Wide stance","f":"Step your feet wider apart","h":"पैर और चौड़े कीजिए","m":["rdist","LA","RA","LS","RS"],"r":[2.2,6,1],"u":"×"},{"n":"Body tilts sideways","f":"Hinge further to the side from the hip","h":"कूल्हे से और बगल में झुकिए","m":["tiltV","MS","MH"],"r":[45,90,25],"u":"°"},{"n":"Arms in one line","f":"Stack your arms in one vertical line","h":"दोनों हाथ एक सीधी रेखा में रखिए","m":["tiltV","LW","RW"],"r":[0,15,20],"u":"°"},{"n":"Arms straight","f":"Straighten both arms","h":"दोनों हाथ सीधे कीजिए","m":["min",["ang","LS","LE","LW"],["ang","RS","RE","RW"]],"r":[155,180,25],"u":"°"},{"n":"Top hand up","f":"Reach the top hand up to the ceiling","h":"ऊपर वाला हाथ छत की ओर खींचिए","m":["rabove","oW","oS","LS","RS"],"r":[0.3,10,0.3],"u":"×"}],"t":{"N":[520,280],"LS":[500,370],"RS":[450,280],"LE":[503,465],"RE":[448,185],"LW":[505,560],"RW":[445,90],"LH":[370,450],"RH":[305,430],"LK":[435,595],"RK":[217,585],"LA":[500,740],"RA":[130,740]}},{"id":"parsvakonasana","name":"Utthita Parsvakonasana","hi":"उत्थित पार्श्वकोणासन","en":"Extended Side Angle","cat":"Standing","view":"Face the phone, legs wide","viewHi":"फ़ोन की ओर मुँह, पैर चौड़े","rule":"bentKnee","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Front knee at 90°","f":"Bend the front knee towards 90°","h":"आगे का घुटना और मोड़िए","m":["ang","pH","pK","pA"],"r":[85,115,30],"u":"°"},{"n":"Back leg straight","f":"Straighten the back leg","h":"पीछे का पैर सीधा कीजिए","m":["ang","oH","oK","oA"],"r":[160,180,20],"u":"°"},{"n":"Wide stance","f":"Step your feet wider apart","h":"पैर और चौड़े कीजिए","m":["rdist","LA","RA","pK","pA"],"r":[1.6,4,0.6],"u":"×"},{"n":"Side body long","f":"Lean your body out over the front leg","h":"शरीर को आगे वाले पैर की ओर बढ़ाइए","m":["tiltV","MS","MH"],"r":[40,80,20],"u":"°"},{"n":"Top arm over ear","f":"Reach the top arm over your ear","h":"ऊपर वाला हाथ कान के ऊपर से आगे बढ़ाइए","m":["ang","oH","oS","oE"],"r":[150,180,30],"u":"°"},{"n":"Lower hand down","f":"Bring the lower hand down by the front foot","h":"नीचे वाला हाथ आगे के पैर के पास लाइए","m":["rabove","pK","pW","pK","pA"],"r":[0.6,2,0.5],"u":"×"}],"t":{"N":[470,380],"LS":[445,450],"RS":[415,390],"LE":[450,600],"RE":[490,310],"LW":[455,735],"RW":[570,230],"LH":[330,520],"RH":[270,520],"LK":[470,540],"RK":[180,630],"LA":[475,740],"RA":[100,740]}},{"id":"ardha_chandrasana","name":"Ardha Chandrasana","hi":"अर्ध चंद्रासन","en":"Half Moon","cat":"Balance","view":"Face the phone","viewHi":"फ़ोन की ओर मुँह कीजिए","rule":"lowerAnkle","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Standing leg straight","f":"Straighten your standing leg","h":"खड़े पैर को सीधा कीजिए","m":["ang","pH","pK","pA"],"r":[165,180,20],"u":"°"},{"n":"Lifted leg straight","f":"Straighten the lifted leg","h":"उठा हुआ पैर सीधा कीजिए","m":["ang","oH","oK","oA"],"r":[160,180,20],"u":"°"},{"n":"Lifted leg level","f":"Lift the back leg to hip height","h":"पीछे का पैर कूल्हे की ऊंचाई तक उठाइए","m":["tiltH","oH","oA"],"r":[0,20,20],"u":"°"},{"n":"Body parallel to floor","f":"Lengthen your body sideways, parallel to the floor","h":"शरीर को ज़मीन के समानांतर फैलाइए","m":["tiltV","MS","MH"],"r":[65,90,25],"u":"°"},{"n":"Arms in one line","f":"Stack your arms in one vertical line","h":"दोनों हाथ एक सीधी रेखा में रखिए","m":["tiltV","LW","RW"],"r":[0,15,20],"u":"°"},{"n":"Arms straight","f":"Straighten both arms","h":"दोनों हाथ सीधे कीजिए","m":["min",["ang","LS","LE","LW"],["ang","RS","RE","RW"]],"r":[155,180,25],"u":"°"}],"t":{"N":[540,410],"LS":[470,440],"RS":[470,380],"LE":[477,590],"RE":[468,290],"LW":[480,735],"RW":[465,190],"LH":[320,430],"RH":[300,380],"LK":[320,585],"RK":[170,380],"LA":[320,740],"RA":[30,380]}},{"id":"malasana","name":"Malasana","hi":"मालासन","en":"Garland Squat","cat":"Standing","view":"Face the phone","viewHi":"फ़ोन की ओर मुँह कीजिए","rule":"none","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Deep squat","f":"Sink your hips lower, below the knees","h":"कूल्हे घुटनों से नीचे ले जाइए","m":["min",["rabove","LK","LH","LH","LK"],["rabove","RK","RH","RH","RK"]],"r":[-0.1,2,0.4],"u":"×"},{"n":"Knees deeply bent","f":"Bend your knees fully","h":"घुटने पूरे मोड़िए","m":["max",["ang","LH","LK","LA"],["ang","RH","RK","RA"]],"r":[0,80,30],"u":"°"},{"n":"Spine upright","f":"Lift your chest, keep the back upright","h":"छाती उठाइए, पीठ सीधी रखिए","m":["tiltV","MS","MH"],"r":[0,15,15],"u":"°"},{"n":"Knees wide","f":"Open your knees wider","h":"घुटने और चौड़े खोलिए","m":["rdist","LK","RK","LS","RS"],"r":[2,5,0.8],"u":"×"},{"n":"Hands at heart","f":"Join your palms at your chest","h":"हथेलियां छाती के सामने जोड़िए","m":["rdist","LW","RW","LS","RS"],"r":[0,0.4,0.5],"u":"×"}],"t":{"N":[300,370],"LS":[350,440],"RS":[250,440],"LE":[400,540],"RE":[200,540],"LW":[310,500],"RW":[290,500],"LH":[340,640],"RH":[260,640],"LK":[440,610],"RK":[160,610],"LA":[390,740],"RA":[210,740]}},{"id":"goddess","name":"Utkata Konasana","hi":"उत्कट कोणासन","en":"Goddess","cat":"Standing","view":"Face the phone, legs wide","viewHi":"फ़ोन की ओर मुँह, पैर चौड़े","rule":"none","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Knees at 90°","f":"Bend both knees towards 90°","h":"दोनों घुटने नब्बे डिग्री तक मोड़िए","m":["max",["ang","LH","LK","LA"],["ang","RH","RK","RA"]],"r":[80,115,30],"u":"°"},{"n":"Knees over ankles","f":"Push your knees out over your ankles","h":"घुटनों को टखनों के ऊपर बाहर रखिए","m":["max",["rdx","LK","LA","LK","LA"],["rdx","RK","RA","RK","RA"]],"r":[0,0.25,0.3],"u":"×"},{"n":"Wide stance","f":"Step your feet wider apart","h":"पैर और चौड़े कीजिए","m":["rdist","LA","RA","LS","RS"],"r":[2.5,5,0.8],"u":"×"},{"n":"Body upright","f":"Keep your chest over your hips","h":"छाती को कूल्हों के ऊपर रखिए","m":["tiltV","MS","MH"],"r":[0,8,12],"u":"°"},{"n":"Elbows at shoulder height","f":"Lift elbows to shoulder height","h":"कोहनियां कंधे की ऊंचाई तक उठाइए","m":["max",["dev",90,["ang","LH","LS","LE"]],["dev",90,["ang","RH","RS","RE"]]],"r":[0,15,20],"u":"°"},{"n":"Elbows bent 90°","f":"Bend elbows to 90°, hands up","h":"कोहनियां नब्बे डिग्री मोड़िए, हाथ ऊपर","m":["max",["dev",90,["ang","LS","LE","LW"]],["dev",90,["ang","RS","RE","RW"]]],"r":[0,20,20],"u":"°"}],"t":{"N":[300,320],"LS":[350,390],"RS":[250,390],"LE":[450,390],"RE":[150,390],"LW":[450,290],"RW":[150,290],"LH":[340,590],"RH":[260,590],"LK":[450,600],"RK":[150,600],"LA":[450,740],"RA":[150,740]}},{"id":"vasisthasana","name":"Vasisthasana","hi":"वसिष्ठासन","en":"Side Plank","cat":"Floor","view":"Face the phone","viewHi":"फ़ोन की ओर मुँह कीजिए","rule":"lowerWrist","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Body in one line","f":"Lift your hips into one straight line","h":"कूल्हे उठाकर शरीर एक सीधी रेखा में रखिए","m":["ang","MS","MH","pA"],"r":[165,180,20],"u":"°"},{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["min",["ang","LH","LK","LA"],["ang","RH","RK","RA"]],"r":[165,180,20],"u":"°"},{"n":"Support arm straight","f":"Straighten your supporting arm","h":"नीचे वाला हाथ सीधा कीजिए","m":["ang","pS","pE","pW"],"r":[160,180,20],"u":"°"},{"n":"Hand under shoulder","f":"Place the hand under your shoulder","h":"हथेली कंधे के ठीक नीचे रखिए","m":["tiltV","pS","pW"],"r":[0,12,15],"u":"°"},{"n":"Arms in one line","f":"Reach the top arm straight up","h":"ऊपर वाला हाथ सीधा ऊपर उठाइए","m":["tiltV","LW","RW"],"r":[0,15,20],"u":"°"}],"t":{"N":[470,470],"LS":[440,560],"RS":[420,470],"LE":[445,650],"RE":[415,380],"LW":[450,740],"RW":[410,290],"LH":[300,620],"RH":[290,580],"LK":[190,680],"RK":[192,672],"LA":[80,740],"RA":[85,730]}},{"id":"pranamasana","name":"Pranamasana","hi":"प्रणामासन","en":"Prayer","cat":"Surya","view":"Stand sideways to the phone","viewHi":"फ़ोन की ओर बगल से खड़े होइए","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Back upright","f":"Lift your chest, keep the back upright","h":"छाती उठाइए, पीठ सीधी रखिए","m":["tiltV","pS","pH"],"r":[0,6,12],"u":"°"},{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Elbows bent","f":"Bring your palms together at the chest","h":"हथेलियां छाती के सामने जोड़िए","m":["ang","pS","pE","pW"],"r":[20,90,30],"u":"°"},{"n":"Hands at chest","f":"Raise your hands to chest height","h":"हाथ छाती की ऊंचाई पर लाइए","m":["rabove","pW","pH","pS","pH"],"r":[0.6,1.05,0.3],"u":"×"},{"n":"Head over hips","f":"Stand tall, head over hips","h":"सीधे खड़े रहिए, सिर कूल्हों के ऊपर","m":["rdx","N","pH","pS","pH"],"r":[0,0.2,0.25],"u":"×"}],"t":{"N":[310,120],"LS":[300,200],"LE":[330,280],"LW":[350,240],"LH":[300,420],"LK":[302,580],"LA":[300,740],"RS":[304,197],"RE":[334,277],"RW":[354,237],"RH":[304,417],"RK":[306,577],"RA":[304,737]}},{"id":"hasta_uttanasana","name":"Hasta Uttanasana","hi":"हस्त उत्तानासन","en":"Raised Arms","cat":"Surya","view":"Stand sideways to the phone","viewHi":"फ़ोन की ओर बगल से खड़े होइए","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Arms overhead","f":"Raise both arms beside your ears","h":"दोनों हाथ कानों के पास ऊपर उठाइए","m":["ang","pH","pS","pE"],"r":[155,180,35],"u":"°"},{"n":"Arms straight","f":"Straighten your arms","h":"हाथ सीधे कीजिए","m":["ang","pS","pE","pW"],"r":[155,180,25],"u":"°"},{"n":"Gentle backbend","f":"Open the chest, don't fold forward","h":"छाती खोलिए, आगे मत झुकिए","m":["tiltV","pS","pH"],"r":[0,20,15],"u":"°"}],"t":{"N":[305,125],"LS":[300,200],"LE":[290,110],"LW":[280,25],"LH":[310,420],"LK":[310,580],"LA":[305,740],"RS":[304,197],"RE":[294,107],"RW":[284,22],"RH":[314,417],"RK":[314,577],"RA":[309,737]}},{"id":"padahastasana","name":"Padahastasana","hi":"पादहस्तासन","en":"Hand to Foot","cat":"Surya","view":"Stand sideways to the phone","viewHi":"फ़ोन की ओर बगल से खड़े होइए","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Legs straight","f":"Straighten your legs (bend a little if needed)","h":"पैर सीधे रखिए","m":["ang","pH","pK","pA"],"r":[155,180,25],"u":"°"},{"n":"Deep fold","f":"Fold deeper from the hips","h":"कूल्हों से और आगे झुकिए","m":["ang","pS","pH","pK"],"r":[0,45,40],"u":"°"},{"n":"Hands to the floor","f":"Reach your hands down to the floor","h":"हथेलियां ज़मीन की ओर ले जाइए","m":["rabove","pK","pW","pH","pK"],"r":[0.6,2,0.5],"u":"×"}],"t":{"N":[378,690],"LS":[370,610],"LE":[375,690],"LW":[355,750],"LH":[330,420],"LK":[325,580],"LA":[320,740],"RS":[374,607],"RE":[379,687],"RW":[359,747],"RH":[334,417],"RK":[329,577],"RA":[324,737]}},{"id":"uttanasana","name":"Uttanasana","hi":"उत्तानासन","en":"Standing Forward Fold","cat":"Standing","view":"Stand sideways to the phone","viewHi":"फ़ोन की ओर बगल से खड़े होइए","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Legs straight","f":"Straighten your legs (bend a little if needed)","h":"पैर सीधे रखिए","m":["ang","pH","pK","pA"],"r":[155,180,25],"u":"°"},{"n":"Deep fold","f":"Fold deeper from the hips","h":"कूल्हों से और आगे झुकिए","m":["ang","pS","pH","pK"],"r":[0,45,40],"u":"°"},{"n":"Hands to the floor","f":"Reach your hands down to the floor","h":"हथेलियां ज़मीन की ओर ले जाइए","m":["rabove","pK","pW","pH","pK"],"r":[0.6,2,0.5],"u":"×"}],"t":{"N":[378,690],"LS":[370,610],"LE":[375,690],"LW":[355,750],"LH":[330,420],"LK":[325,580],"LA":[320,740],"RS":[374,607],"RE":[379,687],"RW":[359,747],"RH":[334,417],"RK":[329,577],"RA":[324,737]}},{"id":"ashwa_sanchalanasana","name":"Ashwa Sanchalanasana","hi":"अश्व संचालनासन","en":"Low Lunge","cat":"Surya","view":"Sideways to the phone","viewHi":"फ़ोन की ओर बगल से","rule":"bentKnee","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Front knee at 90°","f":"Bend the front knee towards 90°","h":"आगे का घुटना और मोड़िए","m":["ang","pH","pK","pA"],"r":[75,110,30],"u":"°"},{"n":"Knee over ankle","f":"Stack the front knee over the ankle","h":"आगे का घुटना टखने के ठीक ऊपर रखिए","m":["rdx","pK","pA","pK","pA"],"r":[0,0.3,0.3],"u":"×"},{"n":"Back leg extended","f":"Step the back leg further back","h":"पीछे वाला पैर और पीछे ले जाइए","m":["rdist","pA","oA","pK","pA"],"r":[1.9,5,0.6],"u":"×"},{"n":"Chest lifted","f":"Lift your chest and look ahead","h":"छाती उठाइए, सामने देखिए","m":["tiltH","pH","pS"],"r":[40,90,20],"u":"°"},{"n":"Hands by front foot","f":"Place hands beside the front foot","h":"हथेलियां आगे के पैर के पास रखिए","m":["rdx","pW","pA","pK","pA"],"r":[0,0.45,0.4],"u":"×"}],"t":{"N":[420,380],"LS":[380,440],"LE":[400,590],"LW":[415,740],"LH":[300,575],"LK":[410,585],"LA":[405,740],"RS":[384,437],"RE":[404,587],"RW":[419,737],"RH":[302,577],"RK":[170,730],"RA":[40,745]}},{"id":"phalakasana","name":"Phalakasana","hi":"फलकासन","en":"Plank","cat":"Floor","view":"Sideways to the phone","viewHi":"फ़ोन की ओर बगल से","rule":"visible","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Hips in line","f":"Keep hips in line — don't sag or pike","h":"कूल्हे सीध में रखिए, न ऊपर न नीचे","m":["ang","pS","pH","pK"],"r":[165,180,20],"u":"°"},{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Arms straight","f":"Straighten your arms","h":"हाथ सीधे कीजिए","m":["ang","pS","pE","pW"],"r":[155,180,25],"u":"°"},{"n":"Hands under shoulders","f":"Stack shoulders over wrists","h":"कंधे कलाइयों के ठीक ऊपर रखिए","m":["tiltV","pS","pW"],"r":[0,12,15],"u":"°"}],"t":{"N":[510,590],"LS":[460,610],"LE":[462,665],"LW":[465,720],"LH":[340,640],"LK":[230,670],"LA":[120,700],"RS":[464,607],"RE":[466,662],"RW":[469,717],"RH":[344,637],"RK":[234,667],"RA":[124,697]}},{"id":"surya_dandasana","name":"Dandasana (Plank)","hi":"दंडासन","en":"Plank in Surya Namaskar","cat":"Surya","view":"Sideways to the phone","viewHi":"फ़ोन की ओर बगल से","rule":"visible","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Hips in line","f":"Keep hips in line — don't sag or pike","h":"कूल्हे सीध में रखिए, न ऊपर न नीचे","m":["ang","pS","pH","pK"],"r":[165,180,20],"u":"°"},{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Arms straight","f":"Straighten your arms","h":"हाथ सीधे कीजिए","m":["ang","pS","pE","pW"],"r":[155,180,25],"u":"°"},{"n":"Hands under shoulders","f":"Stack shoulders over wrists","h":"कंधे कलाइयों के ठीक ऊपर रखिए","m":["tiltV","pS","pW"],"r":[0,12,15],"u":"°"}],"t":{"N":[510,590],"LS":[460,610],"LE":[462,665],"LW":[465,720],"LH":[340,640],"LK":[230,670],"LA":[120,700],"RS":[464,607],"RE":[466,662],"RW":[469,717],"RH":[344,637],"RK":[234,667],"RA":[124,697]}},{"id":"chaturanga","name":"Chaturanga Dandasana","hi":"चतुरंग दंडासन","en":"Four-Limbed Staff","cat":"Floor","view":"Sideways to the phone","viewHi":"फ़ोन की ओर बगल से","rule":"visible","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Hips in line","f":"Keep hips in line — don't sag or pike","h":"कूल्हे सीध में रखिए, न ऊपर न नीचे","m":["ang","pS","pH","pK"],"r":[165,180,20],"u":"°"},{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Elbows at 90°","f":"Lower until elbows bend to 90°","h":"कोहनियां नब्बे डिग्री तक मोड़कर नीचे आइए","m":["ang","pS","pE","pW"],"r":[70,105,25],"u":"°"},{"n":"Body low and level","f":"Keep your body low and level","h":"शरीर नीचे और सीधा रखिए","m":["tiltH","pS","pA"],"r":[0,15,15],"u":"°"}],"t":{"N":[510,665],"LS":[460,675],"LE":[420,700],"LW":[465,745],"LH":[340,690],"LK":[230,705],"LA":[120,720],"RS":[464,672],"RE":[424,697],"RW":[469,742],"RH":[344,687],"RK":[234,702],"RA":[124,717]}},{"id":"ashtanga_namaskara","name":"Ashtanga Namaskara","hi":"अष्टांग नमस्कार","en":"Eight-Limbed Salute","cat":"Surya","view":"Sideways to the phone","viewHi":"फ़ोन की ओर बगल से","rule":"visible","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Hips raised","f":"Keep your hips up","h":"कूल्हे ऊपर रखिए","m":["rabove","pH","pS","pH","pK"],"r":[0.25,2,0.3],"u":"×"},{"n":"Chest down","f":"Lower your chest to the floor","h":"छाती ज़मीन पर लाइए","m":["tiltH","pS","pK"],"r":[0,14,12],"u":"°"},{"n":"Knees down","f":"Rest your knees on the floor","h":"घुटने ज़मीन पर रखिए","m":["tiltH","pK","pA"],"r":[0,15,15],"u":"°"},{"n":"Elbows bent","f":"Bend your elbows, hands beside chest","h":"कोहनियां मोड़िए, हाथ छाती के पास","m":["ang","pS","pE","pW"],"r":[0,70,30],"u":"°"}],"t":{"N":[490,735],"LS":[430,725],"LE":[380,700],"LW":[420,748],"LH":[310,650],"LK":[220,745],"LA":[110,735],"RS":[434,722],"RE":[384,697],"RW":[424,745],"RH":[314,647],"RK":[224,742],"RA":[114,732]}},{"id":"bhujangasana","name":"Bhujangasana","hi":"भुजंगासन","en":"Cobra","cat":"Floor","view":"Lie sideways to the phone","viewHi":"फ़ोन की ओर बगल से लेटिए","rule":"visible","sideView":true,"face":-1,"facing":"head","need":"oneSide","checks":[{"n":"Chest lifted","f":"Lift your chest higher","h":"छाती और ऊपर उठाइए","m":["tiltH","pS","pH"],"r":[20,60,15],"u":"°"},{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Legs on the floor","f":"Rest your legs flat on the floor","h":"पैर ज़मीन पर सीधे रखिए","m":["tiltH","pH","pA"],"r":[0,12,12],"u":"°"},{"n":"Hips down","f":"Keep your hips on the floor","h":"कूल्हे ज़मीन पर रखिए","m":["tiltH","pH","pK"],"r":[0,15,15],"u":"°"},{"n":"Soft elbows","f":"Keep a slight bend in the elbows","h":"कोहनियों में हल्का मोड़ रखिए","m":["ang","pS","pE","pW"],"r":[100,165,20],"u":"°"},{"n":"Hands under shoulders","f":"Bring hands under your shoulders","h":"हथेलियां कंधों के नीचे लाइए","m":["rdx","pS","pW","pS","pE"],"r":[0,0.6,0.5],"u":"×"}],"t":{"N":[150,400],"LS":[190,470],"LE":[205,545],"LW":[190,615],"LH":[320,605],"LK":[430,612],"LA":[540,610],"RS":[194,467],"RE":[209,542],"RW":[194,612],"RH":[324,602],"RK":[434,609],"RA":[544,607]}},{"id":"adho_mukha_svanasana","name":"Adho Mukha Svanasana","hi":"अधोमुख श्वानासन","en":"Downward Dog","cat":"Floor","view":"Sideways to the phone","viewHi":"फ़ोन की ओर बगल से","rule":"visible","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Hips high","f":"Lift your hips higher","h":"कूल्हे और ऊपर उठाइए","m":["rabove","pH","pS","pS","pH"],"r":[0.4,2,0.3],"u":"×"},{"n":"Inverted V","f":"Press back into an upside-down V","h":"उल्टा V आकार बनाइए","m":["ang","pS","pH","pK"],"r":[40,95,25],"u":"°"},{"n":"Arms in line with back","f":"Press the chest back towards your legs","h":"छाती को पैरों की ओर दबाइए","m":["ang","pE","pS","pH"],"r":[155,180,25],"u":"°"},{"n":"Arms straight","f":"Straighten your arms","h":"हाथ सीधे कीजिए","m":["ang","pS","pE","pW"],"r":[155,180,25],"u":"°"},{"n":"Legs straight","f":"Straighten your legs, heels towards the floor","h":"पैर सीधे, एड़ियां ज़मीन की ओर","m":["ang","pH","pK","pA"],"r":[155,180,25],"u":"°"}],"t":{"N":[470,640],"LS":[450,560],"LE":[485,650],"LW":[520,745],"LH":[300,370],"LK":[250,560],"LA":[200,745],"RS":[454,557],"RE":[489,647],"RW":[524,742],"RH":[304,367],"RK":[254,557],"RA":[204,742]}},{"id":"parvatasana","name":"Parvatasana","hi":"पर्वतासन","en":"Mountain (Surya Namaskar)","cat":"Surya","view":"Sideways to the phone","viewHi":"फ़ोन की ओर बगल से","rule":"visible","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Hips high","f":"Lift your hips higher","h":"कूल्हे और ऊपर उठाइए","m":["rabove","pH","pS","pS","pH"],"r":[0.4,2,0.3],"u":"×"},{"n":"Inverted V","f":"Press back into an upside-down V","h":"उल्टा V आकार बनाइए","m":["ang","pS","pH","pK"],"r":[40,95,25],"u":"°"},{"n":"Arms in line with back","f":"Press the chest back towards your legs","h":"छाती को पैरों की ओर दबाइए","m":["ang","pE","pS","pH"],"r":[155,180,25],"u":"°"},{"n":"Arms straight","f":"Straighten your arms","h":"हाथ सीधे कीजिए","m":["ang","pS","pE","pW"],"r":[155,180,25],"u":"°"},{"n":"Legs straight","f":"Straighten your legs, heels towards the floor","h":"पैर सीधे, एड़ियां ज़मीन की ओर","m":["ang","pH","pK","pA"],"r":[155,180,25],"u":"°"}],"t":{"N":[470,640],"LS":[450,560],"LE":[485,650],"LW":[520,745],"LH":[300,370],"LK":[250,560],"LA":[200,745],"RS":[454,557],"RE":[489,647],"RW":[524,742],"RH":[304,367],"RK":[254,557],"RA":[204,742]}},{"id":"urdhva_mukha_svanasana","name":"Urdhva Mukha Svanasana","hi":"ऊर्ध्वमुख श्वानासन","en":"Upward Dog","cat":"Floor","view":"Sideways to the phone","viewHi":"फ़ोन की ओर बगल से","rule":"visible","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Arms straight","f":"Straighten your arms","h":"हाथ सीधे कीजिए","m":["ang","pS","pE","pW"],"r":[155,180,25],"u":"°"},{"n":"Chest lifted","f":"Lift your chest higher","h":"छाती और ऊपर उठाइए","m":["tiltH","pH","pS"],"r":[30,70,15],"u":"°"},{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Hands under shoulders","f":"Stack shoulders over wrists","h":"कंधे कलाइयों के ठीक ऊपर रखिए","m":["tiltV","pS","pW"],"r":[0,12,15],"u":"°"}],"t":{"N":[480,480],"LS":[450,560],"LE":[452,640],"LW":[455,735],"LH":[320,700],"LK":[210,725],"LA":[100,735],"RS":[454,557],"RE":[456,637],"RW":[459,732],"RH":[324,697],"RK":[214,722],"RA":[104,732]}},{"id":"utkatasana","name":"Utkatasana","hi":"उत्कटासन","en":"Chair","cat":"Standing","view":"Stand sideways to the phone","viewHi":"फ़ोन की ओर बगल से खड़े होइए","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Knees bent","f":"Sit lower, bend your knees more","h":"और नीचे बैठिए, घुटने मोड़िए","m":["ang","pH","pK","pA"],"r":[80,130,30],"u":"°"},{"n":"Hips back","f":"Sit your hips back as if on a chair","h":"कूल्हे पीछे ले जाइए, जैसे कुर्सी पर","m":["tiltH","pH","pK"],"r":[0,45,20],"u":"°"},{"n":"Chest lifted","f":"Lift your chest, don't fold forward","h":"छाती उठाइए, ज़्यादा मत झुकिए","m":["tiltV","pS","pH"],"r":[5,45,15],"u":"°"},{"n":"Arms overhead","f":"Raise both arms beside your ears","h":"दोनों हाथ कानों के पास ऊपर उठाइए","m":["ang","pH","pS","pE"],"r":[150,180,35],"u":"°"}],"t":{"N":[345,270],"LS":[310,330],"LE":[330,230],"LW":[345,130],"LH":[250,530],"LK":[380,620],"LA":[300,740],"RS":[314,327],"RE":[334,227],"RW":[349,127],"RH":[254,527],"RK":[384,617],"RA":[304,737]}},{"id":"virabhadrasana1","name":"Virabhadrasana I","hi":"वीरभद्रासन १","en":"Warrior I","cat":"Standing","view":"Stand sideways to the phone","viewHi":"फ़ोन की ओर बगल से खड़े होइए","rule":"bentKnee","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Front knee at 90°","f":"Bend the front knee towards 90°","h":"आगे का घुटना और मोड़िए","m":["ang","pH","pK","pA"],"r":[80,115,30],"u":"°"},{"n":"Knee over ankle","f":"Stack the front knee over the ankle","h":"आगे का घुटना टखने के ठीक ऊपर रखिए","m":["rdx","pK","pA","pK","pA"],"r":[0,0.3,0.3],"u":"×"},{"n":"Back leg straight","f":"Straighten the back leg","h":"पीछे का पैर सीधा कीजिए","m":["ang","oH","oK","oA"],"r":[160,180,20],"u":"°"},{"n":"Back upright","f":"Lift your chest, keep the back upright","h":"छाती उठाइए, पीठ सीधी रखिए","m":["tiltV","pS","pH"],"r":[0,10,12],"u":"°"},{"n":"Arms overhead","f":"Raise both arms beside your ears","h":"दोनों हाथ कानों के पास ऊपर उठाइए","m":["ang","pH","pS","pE"],"r":[150,180,35],"u":"°"},{"n":"Long stance","f":"Step your feet further apart","h":"पैरों में और दूरी रखिए","m":["rdist","pA","oA","pK","pA"],"r":[2,5,0.6],"u":"×"}],"t":{"N":[310,265],"LS":[305,340],"LE":[310,240],"LW":[315,145],"LH":[300,560],"LK":[450,580],"LA":[455,740],"RS":[309,337],"RE":[314,237],"RW":[319,142],"RH":[302,562],"RK":[190,660],"RA":[80,750]}},{"id":"virabhadrasana3","name":"Virabhadrasana III","hi":"वीरभद्रासन ३","en":"Warrior III","cat":"Balance","view":"Stand sideways to the phone","viewHi":"फ़ोन की ओर बगल से खड़े होइए","rule":"lowerAnkle","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Standing leg straight","f":"Straighten your standing leg","h":"खड़े पैर को सीधा कीजिए","m":["ang","pH","pK","pA"],"r":[165,180,20],"u":"°"},{"n":"Body level","f":"Bring your chest forward, level with the floor","h":"छाती आगे, ज़मीन के समानांतर लाइए","m":["tiltH","pS","pH"],"r":[0,20,20],"u":"°"},{"n":"Back leg level","f":"Lift the back leg to hip height","h":"पीछे का पैर कूल्हे की ऊंचाई तक उठाइए","m":["tiltH","oH","oA"],"r":[0,20,20],"u":"°"},{"n":"One long line","f":"Make one long line from hands to back foot","h":"हाथों से पिछले पैर तक एक सीधी रेखा बनाइए","m":["ang","pS","pH","oA"],"r":[160,180,25],"u":"°"},{"n":"Arms forward","f":"Reach your arms forward","h":"हाथ आगे की ओर फैलाइए","m":["ang","pH","pS","pE"],"r":[150,180,35],"u":"°"}],"t":{"N":[510,440],"LS":[460,445],"LE":[530,445],"LW":[595,447],"LH":[330,450],"LK":[330,580],"LA":[330,710],"RS":[462,443],"RE":[532,443],"RW":[597,445],"RH":[332,448],"RK":[200,450],"RA":[70,452]}},{"id":"natarajasana","name":"Natarajasana","hi":"नटराजासन","en":"Dancer","cat":"Balance","view":"Stand sideways to the phone","viewHi":"फ़ोन की ओर बगल से खड़े होइए","rule":"lowerAnkle","sideView":true,"face":1,"facing":"head","need":"oneSide","checks":[{"n":"Standing leg straight","f":"Straighten your standing leg","h":"खड़े पैर को सीधा कीजिए","m":["ang","pH","pK","pA"],"r":[165,180,20],"u":"°"},{"n":"Back knee bent","f":"Bend the back knee, foot towards your head","h":"पीछे का घुटना मोड़िए","m":["ang","oH","oK","oA"],"r":[0,110,30],"u":"°"},{"n":"Foot lifted high","f":"Kick the back foot up higher","h":"पीछे का पैर और ऊपर उठाइए","m":["rabove","oA","oH","pH","pK"],"r":[0.2,3,0.4],"u":"×"},{"n":"Front arm reaching","f":"Reach the front arm forward and up","h":"आगे वाला हाथ आगे-ऊपर फैलाइए","m":["ang","pH","pS","pE"],"r":[110,180,30],"u":"°"},{"n":"Hand holds foot","f":"Hold the back foot with your hand","h":"पीछे का पैर हाथ से पकड़िए","m":["rdist","oW","oA","pH","pK"],"r":[0,0.35,0.4],"u":"×"}],"t":{"N":[440,270],"LS":[390,320],"LE":[470,260],"LW":[540,200],"LH":[300,430],"LK":[300,590],"LA":[300,750],"RS":[385,325],"RE":[300,330],"RW":[160,300],"RH":[302,428],"RK":[170,450],"RA":[150,300]}},{"id":"setu_bandhasana","name":"Setu Bandhasana","hi":"सेतु बंधासन","en":"Bridge","cat":"Floor","view":"Lie on your back, sideways to the phone","viewHi":"पीठ के बल, फ़ोन की ओर बगल से","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Hips lifted","f":"Press your feet down and lift your hips","h":"पैरों से ज़ोर देकर कूल्हे उठाइए","m":["rabove","pH","pS","pS","pH"],"r":[0.6,2,0.3],"u":"×"},{"n":"Thighs in line with body","f":"Lift hips to one line from knees to shoulders","h":"घुटनों से कंधों तक सीधी रेखा बनाइए","m":["ang","pS","pH","pK"],"r":[150,180,20],"u":"°"},{"n":"Knees over heels","f":"Bring your feet under your knees","h":"पैर घुटनों के नीचे लाइए","m":["tiltV","pK","pA"],"r":[0,15,15],"u":"°"},{"n":"Arms on the floor","f":"Rest your arms on the floor","h":"हाथ ज़मीन पर रखिए","m":["tiltH","pS","pW"],"r":[0,15,15],"u":"°"}],"t":{"N":[90,735],"LS":[150,720],"LE":[230,735],"LW":[310,740],"LH":[300,560],"LK":[440,500],"LA":[470,740],"RS":[154,717],"RE":[234,732],"RW":[314,737],"RH":[304,557],"RK":[444,497],"RA":[474,737]}},{"id":"navasana","name":"Navasana","hi":"नावासन","en":"Boat","cat":"Floor","view":"Sit sideways to the phone","viewHi":"फ़ोन की ओर बगल से बैठिए","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"V shape","f":"Lift your legs and chest into a V","h":"पैर और छाती उठाकर V बनाइए","m":["ang","pS","pH","pK"],"r":[55,100,25],"u":"°"},{"n":"Legs straight","f":"Straighten your legs (bend if you need to)","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[150,180,30],"u":"°"},{"n":"Legs raised","f":"Lift your feet higher","h":"पैर और ऊपर उठाइए","m":["tiltH","pH","pA"],"r":[25,65,15],"u":"°"},{"n":"Chest lifted","f":"Lift your chest, don't round the back","h":"छाती उठाइए, पीठ गोल मत कीजिए","m":["tiltV","pS","pH"],"r":[0,35,15],"u":"°"},{"n":"Arms forward","f":"Reach your arms forward, parallel to the floor","h":"हाथ ज़मीन के समानांतर आगे फैलाइए","m":["tiltH","pS","pW"],"r":[0,20,20],"u":"°"}],"t":{"N":[220,360],"LS":[230,430],"LE":[310,440],"LW":[390,445],"LH":[300,600],"LK":[410,480],"LA":[520,360],"RS":[234,427],"RE":[314,437],"RW":[394,442],"RH":[304,597],"RK":[414,477],"RA":[524,357]}},{"id":"paschimottanasana","name":"Paschimottanasana","hi":"पश्चिमोत्तानासन","en":"Seated Forward Bend","cat":"Floor","view":"Sit sideways to the phone","viewHi":"फ़ोन की ओर बगल से बैठिए","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Legs on the floor","f":"Rest your legs flat on the floor","h":"पैर ज़मीन पर सीधे रखिए","m":["tiltH","pH","pA"],"r":[0,10,12],"u":"°"},{"n":"Deep fold","f":"Fold forward from the hips","h":"कूल्हों से आगे झुकिए","m":["ang","pS","pH","pK"],"r":[0,45,40],"u":"°"},{"n":"Hands to feet","f":"Reach your hands towards your feet","h":"हाथ पैरों की ओर बढ़ाइए","m":["rdist","pW","pA","pH","pK"],"r":[0,0.5,0.6],"u":"×"}],"t":{"N":[470,660],"LS":[400,640],"LE":[480,690],"LW":[545,715],"LH":[250,720],"LK":[410,725],"LA":[560,730],"RS":[404,637],"RE":[484,687],"RW":[549,712],"RH":[254,717],"RK":[414,722],"RA":[564,727]}},{"id":"dandasana","name":"Dandasana","hi":"दंडासन","en":"Staff","cat":"Floor","view":"Sit sideways to the phone","viewHi":"फ़ोन की ओर बगल से बैठिए","rule":"visible","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Legs straight","f":"Straighten your legs","h":"पैर सीधे कीजिए","m":["ang","pH","pK","pA"],"r":[160,180,20],"u":"°"},{"n":"Legs on the floor","f":"Rest your legs flat on the floor","h":"पैर ज़मीन पर सीधे रखिए","m":["tiltH","pH","pA"],"r":[0,10,12],"u":"°"},{"n":"Spine upright","f":"Sit tall, back straight","h":"सीधे बैठिए, पीठ सीधी","m":["tiltV","pS","pH"],"r":[0,10,12],"u":"°"},{"n":"Right angle at hips","f":"Sit tall at a right angle to your legs","h":"पैरों से समकोण बनाकर बैठिए","m":["ang","pS","pH","pK"],"r":[80,100,20],"u":"°"},{"n":"Arms straight","f":"Straighten your arms","h":"हाथ सीधे कीजिए","m":["ang","pS","pE","pW"],"r":[155,180,25],"u":"°"}],"t":{"N":[265,425],"LS":[255,500],"LE":[258,610],"LW":[262,715],"LH":[250,720],"LK":[410,725],"LA":[560,730],"RS":[259,497],"RE":[262,607],"RW":[266,712],"RH":[254,717],"RK":[414,722],"RA":[564,727]}},{"id":"balasana","name":"Balasana","hi":"बालासन","en":"Child's Pose","cat":"Floor","view":"Kneel sideways to the phone","viewHi":"फ़ोन की ओर बगल से घुटनों पर","rule":"visible","sideView":true,"face":1,"facing":"shin","need":"oneSide","checks":[{"n":"Hips to heels","f":"Sink your hips back to your heels","h":"कूल्हे एड़ियों पर टिकाइए","m":["rdist","pH","pA","pH","pK"],"r":[0,0.6,0.4],"u":"×"},{"n":"Chest down","f":"Rest your chest on your thighs","h":"छाती जांघों पर टिकाइए","m":["tiltH","pH","pS"],"r":[0,18,15],"u":"°"},{"n":"Arms extended","f":"Stretch your arms forward on the floor","h":"हाथ आगे ज़मीन पर फैलाइए","m":["ang","pH","pS","pE"],"r":[145,180,35],"u":"°"}],"t":{"N":[460,730],"LS":[400,710],"LE":[490,740],"LW":[570,745],"LH":[190,700],"LK":[300,735],"LA":[180,745],"RS":[404,707],"RE":[494,737],"RW":[574,742],"RH":[194,697],"RK":[304,732],"RA":[184,742]}},{"id":"ustrasana","name":"Ustrasana","hi":"उष्ट्रासन","en":"Camel","cat":"Floor","view":"Kneel sideways to the phone","viewHi":"फ़ोन की ओर बगल से घुटनों पर","rule":"visible","sideView":true,"face":1,"facing":"shin","need":"oneSide","checks":[{"n":"Thighs vertical","f":"Push your hips forward over your knees","h":"कूल्हे आगे, घुटनों के ऊपर लाइए","m":["tiltV","pH","pK"],"r":[0,15,15],"u":"°"},{"n":"Chest open","f":"Lift and open your chest","h":"छाती उठाकर खोलिए","m":["ang","pS","pH","pK"],"r":[120,170,25],"u":"°"},{"n":"Hands to heels","f":"Reach your hands back to your heels","h":"हाथ पीछे एड़ियों तक ले जाइए","m":["rdist","pW","pA","pH","pK"],"r":[0,0.4,0.4],"u":"×"},{"n":"Arms straight","f":"Straighten your arms","h":"हाथ सीधे कीजिए","m":["ang","pS","pE","pW"],"r":[155,180,25],"u":"°"}],"t":{"N":[220,370],"LS":[270,430],"LE":[235,565],"LW":[212,690],"LH":[335,560],"LK":[330,735],"LA":[200,740],"RS":[274,427],"RE":[239,562],"RW":[216,687],"RH":[339,557],"RK":[334,732],"RA":[204,737]}},{"id":"vajrasana","name":"Vajrasana","hi":"वज्रासन","en":"Thunderbolt","cat":"Floor","view":"Kneel sideways to the phone","viewHi":"फ़ोन की ओर बगल से घुटनों पर","rule":"visible","sideView":true,"face":1,"facing":"shin","need":"oneSide","checks":[{"n":"Sitting on heels","f":"Sit back on your heels","h":"एड़ियों पर बैठिए","m":["rdist","pH","pA","pH","pK"],"r":[0,0.5,0.4],"u":"×"},{"n":"Spine upright","f":"Sit tall, back straight","h":"सीधे बैठिए, पीठ सीधी","m":["tiltV","pS","pH"],"r":[0,10,12],"u":"°"},{"n":"Knees fully bent","f":"Fold your legs fully under you","h":"पैर पूरे मोड़कर बैठिए","m":["ang","pH","pK","pA"],"r":[0,35,25],"u":"°"},{"n":"Shins flat","f":"Rest your shins flat on the floor","h":"पिंडलियां ज़मीन पर सीधी रखिए","m":["tiltH","pK","pA"],"r":[0,12,12],"u":"°"}],"t":{"N":[250,405],"LS":[240,480],"LE":[300,580],"LW":[370,690],"LH":[235,690],"LK":[380,735],"LA":[220,745],"RS":[244,477],"RE":[304,577],"RW":[374,687],"RH":[239,687],"RK":[384,732],"RA":[224,742]}}],"surya":[["pranamasana","Pranamasana"],["hasta_uttanasana","Hasta Uttanasana"],["padahastasana","Padahastasana"],["ashwa_sanchalanasana","Ashwa Sanchalanasana"],["surya_dandasana","Dandasana"],["ashtanga_namaskara","Ashtanga Namaskara"],["bhujangasana","Bhujangasana"],["parvatasana","Parvatasana"],["ashwa_sanchalanasana","Ashwa Sanchalanasana"],["padahastasana","Padahastasana"],["hasta_uttanasana","Hasta Uttanasana"],["pranamasana","Pranamasana"]]},breath:{"exercises":[{"id":"anulom","name":"Anulom Vilom","hi":"अनुलोम विलोम","en":"Alternate Nostril Breathing","type":"cycle","how":"Sit tall. Close the right nostril with your thumb and the left with your ring finger, as the voice says.","howHi":"सीधे बैठें। आवाज़ के अनुसार दाएँ नथुने को अंगूठे से और बाएँ को अनामिका से बंद करें।","caution":["Breathe gently, never strain. Stop if you feel dizzy.","आराम से श्वास लें, ज़ोर न लगाएँ। चक्कर आए तो रुक जाएँ।"],"cycle":[{"k":"in","s":4,"en":"Inhale through the left nostril","hi":"बाएँ नथुने से श्वास लें"},{"k":"out","s":6,"en":"Exhale through the right","hi":"दाएँ से छोड़ें"},{"k":"in","s":4,"en":"Inhale through the right nostril","hi":"दाएँ नथुने से श्वास लें"},{"k":"out","s":6,"en":"Exhale through the left","hi":"बाएँ से छोड़ें"}]},{"id":"bhramari","name":"Bhramari","hi":"भ्रामरी","en":"Humming Bee Breath","type":"cycle","how":"Sit tall, close your eyes, gently close your ears with your thumbs. Hum like a bee as you breathe out.","howHi":"सीधे बैठें, आँखें बंद करें, अंगूठों से कान धीरे से बंद करें। श्वास छोड़ते समय भौंरे की तरह गुंजन करें।","caution":["Breathe gently, never strain. Stop if you feel dizzy.","आराम से श्वास लें, ज़ोर न लगाएँ। चक्कर आए तो रुक जाएँ।"],"cycle":[{"k":"in","s":4,"en":"Inhale","hi":"श्वास लें"},{"k":"out","s":8,"en":"Hum and exhale","hi":"हम्म… गुंजन करते हुए छोड़ें"}]},{"id":"deergha","name":"Deergha Shwasan","hi":"दीर्घ श्वसन","en":"Deep Breathing","type":"cycle","how":"Sit or lie down. Breathe into the belly, then ribs, then chest; breathe out slowly.","howHi":"बैठें या लेटें। पेट, पसलियों और फिर छाती में श्वास भरें; धीरे-धीरे छोड़ें।","caution":["Breathe gently, never strain. Stop if you feel dizzy.","आराम से श्वास लें, ज़ोर न लगाएँ। चक्कर आए तो रुक जाएँ।"],"cycle":[{"k":"in","s":4,"en":"Breathe in deeply","hi":"गहरी श्वास लें"},{"k":"out","s":6,"en":"Breathe out slowly","hi":"धीरे-धीरे छोड़ें"}]},{"id":"box","name":"Sama Vritti","hi":"सम वृत्ति","en":"Box Breathing","type":"cycle","how":"Sit tall. Breathe in, hold, breathe out and hold — each for the same count.","howHi":"सीधे बैठें। श्वास लें, रोकें, छोड़ें और रोकें — हर बार बराबर गिनती तक।","caution":["Breathe gently, never strain. Stop if you feel dizzy.","आराम से श्वास लें, ज़ोर न लगाएँ। चक्कर आए तो रुक जाएँ।"],"cycle":[{"k":"in","s":4,"en":"Inhale","hi":"श्वास लें"},{"k":"hold","s":4,"en":"Hold","hi":"रोकें"},{"k":"out","s":4,"en":"Exhale","hi":"छोड़ें"},{"k":"holdOut","s":4,"en":"Hold","hi":"रोकें"}]},{"id":"kapalbhati","name":"Kapalbhati","hi":"कपालभाति","en":"Skull-Shining Breath","type":"rounds","how":"Sit tall. Push the breath out sharply through the nose by pulling the belly in, once per beat. Breathing in happens by itself.","howHi":"सीधे बैठें। हर बीट पर पेट अंदर खींचकर नाक से झटके से श्वास बाहर फेंकें। श्वास अपने आप अंदर आएगी।","caution":["Avoid if pregnant, or with high blood pressure, heart disease, hernia, or recent abdominal surgery. Do it on an empty stomach. Stop if you feel dizzy.","गर्भावस्था, उच्च रक्तचाप, हृदय रोग, हर्निया या हाल में पेट की सर्जरी हो तो न करें। खाली पेट करें। चक्कर आए तो रुक जाएँ।"],"round":[{"k":"pump","n":30,"ms":1000,"en":"Kapalbhati — breathe out sharply with each beat","hi":"कपालभाति — हर बीट पर श्वास बाहर फेंकें"},{"k":"rest","s":30,"en":"Rest. Breathe normally","hi":"विश्राम। सामान्य श्वास लें"}]},{"id":"bhastrika","name":"Bhastrika","hi":"भस्त्रिका","en":"Bellows Breath","type":"rounds","how":"Sit tall. Breathe in and out forcefully through the nose, filling and emptying the lungs with each beat.","howHi":"सीधे बैठें। हर बीट पर नाक से ज़ोर से श्वास लें और छोड़ें, फेफड़े पूरे भरें और खाली करें।","caution":["Avoid if pregnant, or with high blood pressure, heart disease, hernia, or recent abdominal surgery. Do it on an empty stomach. Stop if you feel dizzy.","गर्भावस्था, उच्च रक्तचाप, हृदय रोग, हर्निया या हाल में पेट की सर्जरी हो तो न करें। खाली पेट करें। चक्कर आए तो रुक जाएँ।"],"round":[{"k":"bellows","n":20,"ms":2000,"en":"Bhastrika — breathe in and out strongly","hi":"भस्त्रिका — ज़ोर से श्वास लें और छोड़ें"},{"k":"rest","s":30,"en":"Rest. Breathe normally","hi":"विश्राम। सामान्य श्वास लें"}]}]}};</script>
+<script>// ===== YogaPro core: settings, language, voice, storage, routing, history =====
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const POSES = DATA.poses.poses, SURYA = DATA.poses.surya, BYID = Object.fromEntries(POSES.map(p => [p.id, p]));
+
+// ---- settings (remembered on this device) ----
+const S = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('yogapro.settings') || '{}'); } catch (e) {}
+  return Object.assign({hindi: true, voice: true, ghost: true, checks: false, cat: 'Standing', pose: 'tadasana', suryaRounds: 3, suryaPace: 'normal',
+    breathEx: 'anulom', breathMin: 5, breathRounds: 3, mantra: 0, japaTarget: 108, japaSens: 'MEDIUM', japaGap: 500, medMode: 'japa', medMin: 10, medInterval: 0, camId: ''}, s); })();
+const saveS = () => { try { localStorage.setItem('yogapro.settings', JSON.stringify(S)); } catch (e) {} };
+const H = () => S.hindi;
+// Opened inside a sandboxed file preview (not a real browser tab)? Camera, mic and downloads are blocked there.
+// Also true when opened as a local file (file:// or content:// from WhatsApp/Files): browsers never give the camera there.
+const SANDBOXED = (() => { try {
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  return window.self !== window.top || location.origin === 'null' || !(location.protocol === 'https:' || (location.protocol === 'http:' && local));
+} catch (e) { return true; } })();
+const T = (hi, en) => S.hindi ? hi : en;
+
+function paintText() {
+  document.documentElement.lang = S.hindi ? 'hi' : 'en';
+  document.querySelectorAll('[data-t]').forEach(el => { const [a, b] = el.dataset.t.split('|'); el.textContent = S.hindi ? a : b; });
+  $('hLang').textContent = S.hindi ? 'हिंदी' : 'EN';
+  for (const id of ['hVoice', 'aVoice']) { const b = $(id); b.textContent = S.voice ? '🔊' : '🔇'; b.classList.toggle('on', S.voice); }
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2200); }
+
+// ---- voice ----
+const synth = window.speechSynthesis;
+let voices = []; const loadVoices = () => { try { voices = synth ? synth.getVoices() : []; } catch (e) {} }; loadVoices();
+if (synth) synth.onvoiceschanged = loadVoices;
+const hasHindiVoice = () => voices.some(v => /^hi/i.test(v.lang));
+function speak(en, hi, force) {
+  if ((!S.voice && !force) || !synth) return;
+  const useHi = S.hindi && hasHindiVoice();
+  const u = new SpeechSynthesisUtterance(useHi ? hi : en);
+  u.lang = useHi ? 'hi-IN' : 'en-IN'; const v = voices.find(v => v.lang.replace('_', '-').toLowerCase().startsWith(useHi ? 'hi' : 'en-in')) || voices.find(v => v.lang.startsWith(useHi ? 'hi' : 'en'));
+  if (v) u.voice = v; u.rate = .95;
+  try { synth.cancel(); synth.speak(u); } catch (e) {}
+}
+const hush = () => { try { synth && synth.cancel(); } catch (e) {} };
+
+// ---- keep the screen on during practice ----
+let wake = null;
+async function keepAwake(on) {
+  try { if (on && 'wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); }
+        if (!on && wake) { await wake.release(); wake = null; } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && current !== 'home' && current !== 'history') keepAwake(true); });
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+// ---- sessions ----
+const KEY = 'yogapro.sessions.v1';
+const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+const storeAll = a => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { toast(T('सेव नहीं हो सका — जगह भर गई?', 'Could not save — storage full?')); } };
+let sess = null;
+const newSess = () => ({start: Date.now(), poses: {}, suryaRounds: 0, breath: {}, japa: {}, japaSec: 0, med: 0});
+sess = newSess();
+const hasData = s => Object.values(s.poses).some(p => p.sec >= 3) || s.suryaRounds || Object.keys(s.breath).length || Object.keys(s.japa).length || s.med;
+function saveSess(quiet) {
+  if (!hasData(sess)) return false;
+  for (const k of Object.keys(sess.poses)) if (sess.poses[k].sec < 3) delete sess.poses[k];
+  sess.end = Date.now(); storeAll([...loadAll(), sess]); sess = newSess();
+  if (!quiet) toast(T('सत्र सेव हुआ', 'Session saved')); return true;
+}
+const practiceSec = s => Object.values(s.poses || {}).reduce((a, p) => a + (p.sec || 0), 0) + Object.values(s.breath || {}).reduce((a, v) => a + v, 0) + (s.japaSec || 0) + (s.med || 0);
+const dayKey = t => new Date(t).toDateString();
+function streak(all) { const days = new Set(all.map(s => dayKey(s.start))); const d = new Date(); if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  let n = 0; while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); } return n; }
+
+// ---- routing ----
+let current = 'home';
+const leaveHooks = {};
+function go(name) {
+  if (leaveHooks[current]) leaveHooks[current]();
+  if (name === 'home' || name === 'history') { saveSess(); keepAwake(false); }
+  document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
+  const id = name === 'surya' ? 'asana' : name;
+  $('s-' + id).classList.add('on'); current = name; window.scrollTo(0, 0);
+  if (name === 'home') renderHome();
+  if (name === 'history') renderHistory();
+  if (name === 'asana' || name === 'surya') { keepAwake(true); Asana.open(name === 'surya'); }
+  if (name === 'breath') { keepAwake(true); Breath.open(); }
+  if (name === 'japa') { keepAwake(true); Japa.open(); }
+  try { history.replaceState(null, '', name === 'home' ? location.pathname + location.search : '#' + name); } catch (e) {}   // not allowed inside some file previews
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.closest('#tilesNoop')) go(b.dataset.go); });
+window.addEventListener('popstate', () => go('home'));
+
+// ---- home ----
+function renderHome() {
+  const all = loadAll(), today = dayKey(Date.now()), h = new Date().getHours();
+  $('greet').textContent = T(h < 12 && h >= 4 ? '🙏 सुप्रभात' : h < 17 ? '🙏 नमस्ते' : '🙏 शुभ संध्या', h < 12 && h >= 4 ? '🙏 Good morning' : h < 17 ? '🙏 Namaste' : '🙏 Good evening');
+  $('hMin').textContent = Math.round(all.filter(s => dayKey(s.start) === today).reduce((a, s) => a + practiceSec(s), 0) / 60);
+  const n = streak(all); $('hStreak').textContent = (n ? '🔥 ' : '') + n;
+  const secure = window.isSecureContext && !SANDBOXED;
+  $('secureNote').hidden = secure;
+  $('secureNote').textContent = SANDBOXED ? T('⚠ यह फ़ाइल (WhatsApp/फ़ाइल-प्रीव्यू) के रूप में खुली है — यहाँ ब्राउज़र कैमरा और माइक नहीं देता। Chrome में https लिंक (जैसे GitHub Pages) से खोलें। श्वास अभ्यास और इतिहास यहाँ भी चलते हैं।', '⚠ This is open as a file (WhatsApp / file preview) — browsers never allow the camera or mic there. Open it in Chrome from an https link (e.g. GitHub Pages). Breathing and history still work here.') : T('⚠ कैमरा और माइक केवल https पते (जैसे GitHub Pages) या localhost पर चलते हैं।', '⚠ Camera and mic only work from an https address (e.g. GitHub Pages) or localhost.');
+  paintText();
+}
+$('hLang').onclick = () => { S.hindi = !S.hindi; saveS(); paintText(); renderHome(); };
+$('hVoice').onclick = () => { S.voice = !S.voice; saveS(); paintText(); if (S.voice) speak('Voice on', 'आवाज़ चालू'); else hush(); };
+
+// ---- history ----
+let pendingDel = 0, chartPose = null;
+function renderHistory() {
+  paintText();
+  const all = loadAll().sort((a, b) => b.start - a.start), h = H();
+  const mins = all.reduce((a, s) => a + practiceSec(s), 0) / 60, japa = all.reduce((a, s) => a + Object.values(s.japa || {}).reduce((x, y) => x + y, 0), 0);
+  const surya = all.reduce((a, s) => a + (s.suryaRounds || 0), 0), days = new Set(all.map(s => dayKey(s.start))).size;
+  $('totals').innerHTML = [[Math.round(mins), T('मिनट', 'min')], [days, T('दिन', 'days')], ['🔥 ' + streak(all), T('लगातार', 'streak')], [surya, T('☀ चक्र', '☀ rounds')], [japa, T('📿 जाप', '📿 japa')]]
+    .map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
+  const posed = POSES.filter(p => all.some(s => s.poses && s.poses[p.name]));
+  if (!chartPose || !posed.some(p => p.name === chartPose)) chartPose = posed[0] && posed[0].name;
+  if (posed.length) {
+    const pts = all.slice().reverse().map(s => s.poses[chartPose] && s.poses[chartPose].best).filter(v => v != null).slice(-20);
+    $('chartBox').innerHTML = `<div class="row">${posed.map(p => `<button class="chip ${p.name === chartPose ? 'on' : ''}" data-cp="${esc(p.name)}">${esc(h ? p.hi : p.en)}</button>`).join('')}</div>
+      <div class="card"><div class="meta">${T('हर सत्र का सर्वश्रेष्ठ स्कोर · ', 'Best score per session · ')}${esc(chartPose)}</div><div class="fig"><svg id="chart"></svg></div></div>`;
+    const sv = $('chart'), W = sv.clientWidth || 320, Hh = 170, y = v => Hh - 14 - (Hh - 28) * v / 100, x = i => pts.length === 1 ? W / 2 : 16 + i * (W - 32) / (pts.length - 1);
+    sv.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    sv.innerHTML = [60, 80, 100].map(v => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" stroke-opacity=".15"/><text x="${W - 4}" y="${y(v) - 4}" text-anchor="end" font-size="11" fill="#b4b7d6">${v}</text>`).join('') +
+      `<polyline fill="none" stroke="#ffb703" stroke-width="3" stroke-linejoin="round" points="${pts.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>` + pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="#ffb703"/>`).join('');
+  } else $('chartBox').innerHTML = '';
+  const fmt = t => new Date(t).toLocaleString(h ? 'hi-IN' : 'en-IN', {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
+  $('hist').innerHTML = all.length ? all.map(s => {
+    const ps = Object.values(s.poses || {});
+    const lines = [];
+    const asec = ps.reduce((a, p) => a + p.sec, 0);
+    if (asec >= 6) lines.push(`<div class="meta">${T('आसन', 'Asanas')} ${(asec / 60).toFixed(1)} ${T('मिनट', 'min')}${s.suryaRounds ? ' · ☀ ' + T(`सूर्य नमस्कार ${s.suryaRounds} चक्र`, `Surya Namaskar ${s.suryaRounds} rounds`) : ''}</div>`);
+    else if (s.suryaRounds) lines.push(`<div class="meta">☀ ${T(`सूर्य नमस्कार ${s.suryaRounds} चक्र`, `Surya Namaskar ${s.suryaRounds} rounds`)}</div>`);
+    for (const [k, v] of Object.entries(s.japa || {})) lines.push(`<div class="accent">📿 ${esc(k)} · ${v} ${T('जाप', 'chants')} (${Math.floor(v / 108)} ${T('माला', 'mala')})</div>`);
+    if (s.med) lines.push(`<div class="meta">🧘 ${T('मौन ध्यान', 'Meditation')} · ${(s.med / 60).toFixed(1)} ${T('मिनट', 'min')}</div>`);
+    for (const [k, v] of Object.entries(s.breath || {})) lines.push(`<div style="color:var(--air)">🌬 ${esc(k)} · ${(v / 60).toFixed(1)} ${T('मिनट', 'min')}</div>`);
+    for (const p of ps) lines.push(`<div class="l"><span>${esc(p.pose)}</span><span class="accent">${T('सर्वश्रेष्ठ', 'best')} ${p.best} · ${T('होल्ड', 'hold')} ${p.hold.toFixed(0)} s</span></div>${mainFix(p) ? `<div class="wk">${T('सुधारें: ', 'Work on: ')}${esc(h ? mainFixHi(p) : mainFix(p))}</div>` : ''}`);
+    const del = pendingDel === s.start;
+    return `<div class="card sess"><b>${esc(fmt(s.start))}</b>${lines.join('')}
+      <div class="row"><button class="pill on" data-rep="${s.start}">📄 ${T('रिपोर्ट', 'Report')}</button><button class="pill" data-del="${s.start}" style="${del ? 'background:#c0392b' : ''}">${del ? T('पक्का हटाएँ?', 'Really delete?') : T('हटाएँ', 'Delete')}</button></div></div>`;
+  }).join('') : `<p class="meta">${T('अभी कोई सत्र नहीं। कोई भी अभ्यास करें — वह अपने आप सेव होगा।', 'No sessions yet. Practise anything — it saves itself.')}</p>`;
+}
+const rate = (p, k) => p.checks[k][1] ? p.checks[k][0] / p.checks[k][1] : 0;
+const worst = p => Object.keys(p.checks || {}).sort((a, b) => rate(p, a) - rate(p, b))[0];
+const mainFix = p => { const k = worst(p); return k && rate(p, k) < .8 ? p.fixes[k] : null; };
+const mainFixHi = p => { const k = worst(p); return k && rate(p, k) < .8 ? (p.fixesHi || {})[k] || p.fixes[k] : null; };
+const strong = p => Object.keys(p.checks || {}).sort((a, b) => rate(p, b) - rate(p, a)).slice(0, 2).filter(k => rate(p, k) >= .6);
+$('s-history').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.cp) { chartPose = b.dataset.cp; renderHistory(); }
+  if (b.dataset.del) { const t = +b.dataset.del; if (pendingDel === t) { storeAll(loadAll().filter(s => s.start !== t)); pendingDel = 0; $('report').innerHTML = ''; } else pendingDel = t; renderHistory(); }
+  if (b.dataset.rep) { const s = loadAll().find(x => x.start === +b.dataset.rep); if (s) report(s); }
+  if (b.id === 'printBtn') window.print();
+});
+function report(s) {
+  const ps = Object.values(s.poses || {}), avg = ps.length ? Math.round(ps.reduce((a, p) => a + p.best, 0) / ps.length) : 0;
+  const extra = [s.suryaRounds ? `Surya Namaskar: ${s.suryaRounds} rounds` : '', ...Object.entries(s.japa || {}).map(([k, v]) => `Japa: ${k} ${v} (${Math.floor(v / 108)} mala)`),
+    s.med ? `Meditation ${(s.med / 60).toFixed(1)} min` : '', ...Object.entries(s.breath || {}).map(([k, v]) => `Pranayama: ${k} ${(v / 60).toFixed(1)} min`)].filter(Boolean);
+  $('report').innerHTML = `<div class="rep"><div class="hd"><div><b>YogaPro</b><div style="font-size:13px">Session report · ${esc(new Date(s.start).toLocaleString('en-IN'))}</div></div><div style="text-align:right"><b style="font-size:34px">${ps.length ? avg : '🙏'}</b><div style="font-size:11px">${ps.length ? 'avg best' : ''}</div></div></div>
+  <div class="bd">${extra.map(x => `<div style="font-weight:600">${esc(x)}</div>`).join('')}
+  ${ps.map(p => `<div style="display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.2em;gap:8px;align-items:center;margin-top:8px;font-size:13px"><span>${esc(p.pose)}</span><div class="barr"><i style="width:${p.best}%;background:${p.best >= 80 ? '#1fa050' : p.best >= 60 ? '#ffb703' : '#dc3c3c'}"></i></div><b>${p.best}</b></div>`).join('')}
+  ${ps.map(p => `<div class="ps"><b>${esc(p.pose)}</b> <small>best ${p.best} · avg ${Math.round(p.sum / p.frames)} · hold ${p.hold.toFixed(0)} s</small>
+   <div style="color:#1fa050">Strong: ${esc(strong(p).join(', ') || 'building the base')}</div><div style="color:#dc3c3c">Work on: ${esc(mainFix(p) || 'nothing major — hold longer')}</div></div>`).join('')}
+  <p style="font-size:12px;color:#5d5f78">A practice guide from camera tracking, not medical advice.</p>
+  <button class="pill on" id="printBtn" style="color:#111">🖨 ${T('प्रिंट / PDF', 'Print / PDF')}</button></div></div>`;
+  $('report').scrollIntoView({behavior: 'smooth'});
+}
+$('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify({app: 'YogaPro', version: 1, sessions: loadAll(), settings: S}, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'YogaPro backup ' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('importIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.sessions)) throw 0;
+    const have = new Set(loadAll().map(s => s.start)); const add = d.sessions.filter(s => s && typeof s.start === 'number' && !have.has(s.start));
+    storeAll([...loadAll(), ...add]); toast(T(`${add.length} सत्र जोड़े`, `${add.length} sessions added`)); renderHistory();
+  } catch (_) { toast(T('यह YogaPro बैकअप फ़ाइल नहीं है', 'Not a YogaPro backup file')); }
+  e.target.value = '';
+};
+
+// ---- settings sheet (shared) ----
+function sheet(html, onClick) {
+  $('sheetIn').innerHTML = html; $('sheet').hidden = false;
+  $('sheet').onclick = e => { if (e.target.id === 'sheet') { $('sheet').hidden = true; return; } const b = e.target.closest('button'); if (b && onClick) onClick(b); };
+}
+const closeSheet = () => $('sheet').hidden = true;
+
+// ===== Asanas + hands-free Surya Namaskar: live camera, MediaPipe pose tracking, scoring, ghost, voice =====
+const Asana = (() => {
+  const BONES = [[11,12],[23,24],[11,23],[12,24],[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+  const GB = BONES.filter(([a, b]) => a <= 28 && b <= 28);
+  const CATS = [['Standing', 'खड़े होकर', 'Standing'], ['Balance', 'संतुलन', 'Balance'], ['Floor', 'ज़मीन पर', 'Floor']];
+  const PACE = {slow: [4000, 9000, 'धीमा', 'Slow'], normal: [2500, 6000, 'सामान्य', 'Normal'], fast: [1500, 4000, 'तेज़', 'Fast']};
+  const BREATH_EN = ['Exhale','Inhale','Exhale','Inhale','Hold the breath','Exhale','Inhale','Exhale','Inhale','Exhale','Inhale','Exhale'];
+  const BREATH_HI = ['श्वास छोड़ें','श्वास लें','श्वास छोड़ें','श्वास लें','श्वास रोकें','श्वास छोड़ें','श्वास लें','श्वास छोड़ें','श्वास लें','श्वास छोड़ें','श्वास लें','श्वास छोड़ें'];
+  const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20';
+  const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
+
+  const video = $('video'), cv = $('cv'), g = cv.getContext('2d');
+  let landmarker = null, loading = null, stream = null, mirror = true, raf = 0, last = 0, lastVideoT = -1, joints = null, fps = 0, lastDet = 0;
+  let surya = false, cat = 'Standing', poseId = 'tadasana', showChecks = S.checks;
+  let holdStart = 0, holdSec = 0, best = 0, uiAt = 0;
+  // flow
+  let flow = null;   // {phase:'ready'|'step'|'paused', step, rounds, target, pace, ms, goodMs, stepBest, scores:[]}
+  let single = false;
+  const pose = () => flow ? BYID[SURYA[flow.step][0]] : BYID[poseId];
+
+  // ---------- coach ----------
+  const C = {lastSpoke: 0, lastFix: null, lastFixAt: 0, pend: null, pendAt: 0, good: false, lastHold: 0, missSince: 0, lastMiss: 0, quiet: 0};
+  const resetCoach = () => { Object.assign(C, {lastFix: null, pend: null, good: false, lastHold: 0, missSince: 0}); hush(); };
+  const say = (en, hi) => { speak(en, hi); C.lastSpoke = performance.now(); };
+  const announce = (en, hi) => { say(en, hi); C.quiet = performance.now() + 2500; C.pend = null; C.lastFix = null; };
+  function coach(res, hold, now, inFlow) {
+    if (now < C.quiet) return; const gap = now - C.lastSpoke;
+    if (!res || res.missing) { if (!C.missSince) C.missSince = now;
+      if (now - C.missSince > 3000 && now - C.lastMiss > 9000 && gap > 2500) { say('Fit your whole body in the frame', 'पूरा शरीर कैमरे में आने दीजिए'); C.lastMiss = now; } C.good = false; return; }
+    C.missSince = 0;
+    if (inFlow) { if (res.score >= 70) return; }
+    else if (res.score >= 80) {
+      if (!C.good && gap > 1500) { say('Good, hold it', 'बहुत अच्छे, ऐसे ही रुकिए'); C.good = true; C.lastHold = 0; return; }
+      const b = Math.floor(hold / 5) * 5; if (C.good && b >= 5 && b > C.lastHold && gap > 1500) { say(b + ' seconds', b + ' सेकंड'); C.lastHold = b; } return;
+    }
+    if (res.score < 70) C.good = false;
+    const f = res.checks.filter(c => !pass(c)).sort((a, b) => credit(a) - credit(b))[0]; if (!f) return;
+    if (f.f !== C.pend) { C.pend = f.f; C.pendAt = now; return; }
+    if (now - C.pendAt > (inFlow ? 2000 : 1200) && (f.f !== C.lastFix || now - C.lastFixAt > 7000) && gap > 2500) { say(f.f, f.h); C.lastFix = f.f; C.lastFixAt = now; }
+  }
+
+  // ---------- camera + tracker ----------
+  async function loadTracker() {
+    if (landmarker) return landmarker; if (loading) return loading;
+    loading = (async () => {
+      const vis = await import(VISION + '/vision_bundle.mjs');
+      const files = await vis.FilesetResolver.forVisionTasks(VISION + '/wasm');
+      const make = d => vis.PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetPath: MODEL, delegate: d}, runningMode: 'VIDEO', numPoses: 1,
+        minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5});
+      try { landmarker = await make('GPU'); } catch (e) { landmarker = await make('CPU'); }
+      return landmarker;
+    })();
+    return loading;
+  }
+  function msg(html) { const m = $('camMsg'); if (!html) { m.hidden = true; return; } m.innerHTML = html; m.hidden = false; }
+  async function startCamera() {
+    stopCamera();
+    if (SANDBOXED || !window.isSecureContext || !navigator.mediaDevices) {
+      msg(`<b class="accent big">${T('यहाँ कैमरा नहीं खुल सकता', 'The camera cannot open here')}</b><p>${location.protocol === 'content:' || location.protocol === 'file:' ? T('यह फ़ाइल WhatsApp/फ़ाइल-मैनेजर से खुली है। ब्राउज़र ऐसी फ़ाइल को कैमरा नहीं देते — इसे https लिंक (GitHub Pages) से खोलें।', 'This file was opened from WhatsApp / a file manager. Browsers never give such files the camera — open it from an https link (GitHub Pages).') + '</p><p class="meta">' : ''}${T('YogaPro को https पते (जैसे GitHub Pages) या localhost से खोलें। तब तक वीडियो फ़ाइल चुन सकते हैं।', 'Open YogaPro from an https address (e.g. GitHub Pages) or localhost. Meanwhile you can pick a video file.')}</p>${fileBtn()}<button class="pill" data-go="home">← ${T('वापस', 'Back')}</button>`);
+      return false;
+    }
+    try {
+      const v = S.camId ? {deviceId: {exact: S.camId}} : {facingMode: 'user'};
+      stream = await navigator.mediaDevices.getUserMedia({video: {...v, width: {ideal: 1280}, height: {ideal: 960}}, audio: false});
+      const st = stream.getVideoTracks()[0].getSettings();
+      mirror = S.mirror != null ? S.mirror : (st.facingMode ? st.facingMode === 'user' : true);
+      video.srcObject = stream; video.loop = false; await video.play();
+      msg(null); return true;
+    } catch (e) {
+      msg(`<b class="accent big">${T('कैमरा नहीं खुला', 'Camera did not open')}</b><p>${esc(e.name === 'NotAllowedError' ? T('कैमरा की अनुमति दें (ब्राउज़र के पता-बार में 🔒)।', 'Allow the camera (🔒 in the browser address bar).') : e.message || e.name)}</p>
+        <button class="pill on" id="retryCam">${T('फिर कोशिश करें', 'Try again')}</button>${fileBtn()}<button class="pill" data-go="home">← ${T('वापस', 'Back')}</button>`);
+      return false;
+    }
+  }
+  const fileBtn = () => `<label class="pill">🎞 ${T('वीडियो फ़ाइल चुनें', 'Use a video file')}<input type="file" accept="video/*" id="vidFile" hidden></label>`;
+  function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } video.srcObject = null; }
+  async function useFile(f) {
+    stopCamera(); mirror = false; video.src = URL.createObjectURL(f); video.loop = true; await video.play().catch(() => {}); msg(null);
+  }
+  $('camMsg').addEventListener('click', e => { if (e.target.id === 'retryCam') boot(); });
+  document.addEventListener('change', e => { if (e.target.id === 'vidFile' && e.target.files[0]) { closeSheet(); useFile(e.target.files[0]); } });
+
+  async function boot() {
+    msg(`<b class="accent big">${T('तैयार हो रहा है…', 'Getting ready…')}</b><p class="meta">${T('पहली बार बॉडी-ट्रैकर (~10 MB) डाउनलोड होता है।', 'The first time, the body tracker (~10 MB) downloads.')}</p>`);
+    const ok = await startCamera();
+    try { await loadTracker(); if (ok) msg(null); }
+    catch (e) { msg(`<b class="accent big">${T('बॉडी-ट्रैकर लोड नहीं हुआ', 'Body tracker did not load')}</b><p>${SANDBOXED || !window.isSecureContext
+        ? T('यह फ़ाइल-प्रीव्यू में खुला है, जहाँ कैमरा और ट्रैकर बंद हैं। इसे Chrome में https लिंक (जैसे GitHub Pages) से खोलें।', 'This is open in a file preview, where the camera and tracker are blocked. Open it in Chrome from an https link (e.g. GitHub Pages).')
+        : T('इंटरनेट जाँचें और फिर खोलें।', 'Check the internet and open again.')}</p><p class="meta">${esc(String(e && e.message || e).slice(0, 120))}</p><button class="pill" data-go="home">← ${T('वापस', 'Back')}</button>`); }
+  }
+
+  // ---------- drawing ----------
+  function layout() {
+    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+    const vw = video.videoWidth || 640, vh = video.videoHeight || 480, s = Math.min(cv.width / vw, cv.height / vh);   // whole frame visible (contain)
+    return {vw, vh, m: p => [p.x * vw * s + (cv.width - vw * s) / 2, p.y * vh * s + (cv.height - vh * s) / 2], W: cv.width};
+  }
+  function draw(j, res, L) {
+    const {m, W, vw, vh} = L;
+    const gh = S.ghost ? buildGhost(pose(), j, vw, vh) : null;
+    if (gh) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineCap = 'round'; g.lineWidth = Math.max(12, W / 36);
+      for (const [a, b] of GB) { const [x1, y1] = m(gh[a]), [x2, y2] = m(gh[b]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+      const [hx, hy] = m(gh[0]); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(hx, hy, W / 26, 0, 7); g.fill(); }
+    const bad = res && !res.missing ? res.checks.filter(c => !pass(c)).map(c => c.joints) : [];
+    g.lineCap = 'round'; g.lineWidth = Math.max(5, W / 100);
+    for (const [a, b] of BONES) { if (j[a].v < .5 || j[b].v < .5) continue;
+      g.strokeStyle = !res || res.missing ? '#4dd2ff' : bad.some(k => k.includes(a) && k.includes(b)) ? '#ff5a5a' : '#3ee07a';
+      const [x1, y1] = m(j[a]), [x2, y2] = m(j[b]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+    g.fillStyle = '#fff'; for (let i = 11; i < 33; i++) { if (j[i].v < .5) continue; const [x, y] = m(j[i]); g.beginPath(); g.arc(x, y, Math.max(4, W / 150), 0, 7); g.fill(); }
+    if (gh && res && !res.missing && res.score < 80) { const gi = biggestGap(j, gh, vw, vh); if (gi != null) { const [x1, y1] = m(j[gi]), [x2, y2] = m(gh[gi]);
+      g.strokeStyle = '#ff5a5a'; g.lineWidth = Math.max(4, W / 120); g.beginPath(); g.arc(x1, y1, W / 20, 0, 7); g.stroke();
+      g.setLineDash([W / 60, W / 70]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x2, y2, Math.max(5, W / 90), 0, 7); g.fill(); } }
+  }
+  let thumbFor = null;
+  function drawThumb(p) {
+    if (thumbFor === p.id) return; thumbFor = p.id; const c = $('thumb'), x = c.getContext('2d'), W = c.width; x.clearRect(0, 0, W, W);
+    const t = p.t, pts = Object.values(t).filter(Boolean), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys) - 30, maxY = Math.max(...ys), pad = W * .12;
+    const s = Math.min((W - 2 * pad) / Math.max(maxX - minX, 1), (W - 2 * pad) / Math.max(maxY - minY, 1)), ox = (W - (maxX - minX) * s) / 2, oy = (W - (maxY - minY) * s) / 2;
+    const P = {}; for (const k in t) if (t[k]) P[IDX[k]] = [(t[k][0] - minX) * s + ox, (t[k][1] - minY) * s + oy];
+    x.strokeStyle = '#ffb703'; x.lineWidth = 5; x.lineCap = 'round';
+    for (const [a, b] of GB) { if (!P[a] || !P[b]) continue; x.beginPath(); x.moveTo(...P[a]); x.lineTo(...P[b]); x.stroke(); }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(...P[0], 6, 0, 7); x.fill();
+  }
+
+  // ---------- session stats ----------
+  function addStat(name, res, dt, hold) {
+    if (!res || res.missing || dt <= 0 || dt > 1) return;
+    const p = sess.poses[name] || (sess.poses[name] = {pose: name, frames: 0, sum: 0, best: 0, hold: 0, sec: 0, checks: {}, fixes: {}, fixesHi: {}});
+    p.frames++; p.sum += res.score; p.best = Math.max(p.best, res.score); p.hold = Math.max(p.hold, hold); p.sec += dt;
+    for (const c of res.checks) { const a = p.checks[c.n] || (p.checks[c.n] = [0, 0]); if (pass(c)) a[0]++; a[1]++; p.fixes[c.n] = c.f; p.fixesHi[c.n] = c.h; }
+  }
+
+  // ---------- Surya flow ----------
+  function startFlow() {
+    resetCoach(); flow = {phase: 'ready', step: 0, rounds: 0, target: S.suryaRounds, pace: S.suryaPace, ms: 0, goodMs: 0, stepBest: 0, scores: []};
+    announce(`Surya Namaskar, ${flow.target} rounds. Get ready, stand sideways to the camera.`, `सूर्य नमस्कार, ${flow.target} चक्र। तैयार हो जाइए, कैमरे की ओर बगल से खड़े होइए।`);
+    renderPanel();
+  }
+  const stepSay = () => announce(`${SURYA[flow.step][1]}. ${BREATH_EN[flow.step]}`, `${BYID[SURYA[flow.step][0]].hi}। ${BREATH_HI[flow.step]}`);
+  function nextStep() {
+    flow.scores.push(flow.stepBest); flow.ms = 0; flow.goodMs = 0; flow.stepBest = 0; if (flow.phase === 'ready') flow.phase = 'step';
+    flow.step++;
+    if (flow.step >= SURYA.length) {
+      flow.step = 0; flow.rounds++; sess.suryaRounds++;
+      const avg = Math.round(flow.scores.reduce((a, b) => a + b, 0) / flow.scores.length); flow.scores = [];
+      if (flow.rounds >= flow.target) {
+        announce(`Surya Namaskar complete. ${flow.rounds} rounds. Well done.`, `सूर्य नमस्कार पूरा। ${flow.rounds} चक्र। बहुत बढ़िया।`);
+        flow = null; holdStart = 0; holdSec = 0; saveSess(true); toast(T('☀ सूर्य नमस्कार पूरा · सत्र सेव हुआ', '☀ Surya Namaskar complete · session saved')); renderPanel(); return;
+      }
+      announce(`Round ${flow.rounds} done, score ${avg}. ${SURYA[0][1]}. ${BREATH_EN[0]}`, `चक्र ${flow.rounds} पूरा, स्कोर ${avg}। ${BYID[SURYA[0][0]].hi}। ${BREATH_HI[0]}`);
+    } else stepSay();
+    renderPanel();
+  }
+  function flowTick(res, dt, now) {
+    if (flow.phase === 'ready') { const before = flow.ms; flow.ms += dt;
+      if (flow.ms >= 8000) { flow.phase = 'step'; flow.ms = 0; flow.goodMs = 0; flow.stepBest = 0; stepSay(); return; }
+      for (const n of [3, 2, 1]) { const at = 8000 - n * 1000; if (before < at && flow.ms >= at) { announce(String(n), String(n)); buzz(60); } } return; }
+    if (flow.phase !== 'step') return;
+    flow.ms += dt; const sc = res && !res.missing ? res.score : 0; flow.stepBest = Math.max(flow.stepBest, sc);
+    if (sc >= 70) flow.goodMs += dt; else if (sc < 60) flow.goodMs = 0;
+    const [mn, mx] = PACE[flow.pace];
+    if ((flow.ms >= mn && flow.goodMs >= 800) || flow.ms >= mx) nextStep();
+    else if (flow.ms > 3000) coach(res, 0, now, true);
+  }
+
+  // ---------- UI ----------
+  function renderPanel() {
+    const h = H(), quietSurya = surya && !flow && !single;
+    $('cats').hidden = surya || !!flow;
+    $('cats').innerHTML = CATS.map(([k, hi, en]) => `<button class="pill ${k === cat ? 'on' : ''}" data-cat="${k}">${h ? hi : en}</button>`).join('');
+    let c = '';
+    if (flow) {
+      c = `<div class="ctrl"><button data-fl="pause">${flow.phase === 'paused' ? T('▶ जारी', '▶ Resume') : T('❚❚ रोकें', '❚❚ Pause')}</button><button data-fl="skip" style="flex:.6">⏭</button><button data-fl="stop" style="flex:.8">${T('■ बंद', '■ Stop')}</button></div>`;
+    } else if (surya) {
+      c = `<div class="suryaCard"><div class="row">${T('चक्र', 'Rounds')} ${[1, 3, 6, 12].map(n => `<button class="pill ${n === S.suryaRounds ? 'on' : ''}" data-sr="${n}">${n}</button>`).join('')}</div>
+        <div class="row">${T('गति', 'Pace')} ${Object.keys(PACE).map(k => `<button class="pill ${k === S.suryaPace ? 'on' : ''}" data-sp="${k}">${h ? PACE[k][2] : PACE[k][3]}</button>`).join('')}</div>
+        <button class="go" data-fl="start">▶ ${T('सूर्य नमस्कार शुरू करें', 'Start Surya Namaskar')}</button>
+        <button class="pill" data-fl="single" style="justify-self:start">${single ? '▾' : '▸'} ${T('एक-एक आसन का अभ्यास', 'Practise one step')}</button>
+        ${single ? `<div class="row">${POSES.filter(p => p.cat === 'Surya').map(p => `<button class="chip ${p.id === poseId ? 'on' : ''}" data-id="${p.id}">${esc(h ? p.hi : p.en)}</button>`).join('')}</div>` : ''}</div>`;
+    } else c = POSES.filter(p => p.cat === cat).map(p => `<button class="chip ${p.id === poseId ? 'on' : ''}" data-id="${p.id}">${esc(h ? p.hi : p.en)}</button>`).join('');
+    $('chips').innerHTML = c; $('chips').style.flexWrap = surya && !flow ? 'wrap' : '';
+    const on = $('chips').querySelector('.chip.on'); if (on) $('chips').scrollLeft = Math.max(0, on.offsetLeft - 16);
+    $('checks').hidden = quietSurya;
+  }
+  $('panel').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) { if (e.target.closest('#checks')) { showChecks = S.checks = !S.checks; saveS(); } return; }
+    const d = b.dataset;
+    if (d.cat) { cat = S.cat = d.cat; const first = POSES.find(p => p.cat === cat); if (BYID[poseId].cat !== cat) poseId = first.id; S.pose = poseId; saveS(); resetPose(); }
+    if (d.id) { poseId = S.pose = d.id; saveS(); resetPose(); }
+    if (d.sr) { S.suryaRounds = +d.sr; saveS(); }
+    if (d.sp) { S.suryaPace = d.sp; saveS(); }
+    if (d.fl === 'start') startFlow();
+    if (d.fl === 'single') { single = !single; if (single) poseId = 'pranamasana'; }
+    if (d.fl === 'pause' && flow) { flow.phase = flow.phase === 'paused' ? (flow.prev || 'step') : (flow.prev = flow.phase, 'paused'); hush(); }
+    if (d.fl === 'skip' && flow) nextStep();
+    if (d.fl === 'stop') { flow = null; resetCoach(); }
+    renderPanel();
+  });
+  function resetPose() { holdStart = 0; holdSec = 0; best = 0; resetCoach(); }
+
+  function ui(res) {
+    const p = pose(), h = H(); drawThumb(p);
+    $('flowLine').textContent = flow ? `☀ ${flow.step + 1}/12 · ${T('चक्र', 'round')} ${flow.rounds + 1}/${flow.target} · ${T('अगला', 'next')}: ${SURYA[(flow.step + 1) % 12][1]}` : '';
+    $('pName').textContent = flow ? SURYA[flow.step][1] : p.name;
+    $('pSub').textContent = `${h ? p.hi : p.en} · ${h ? p.viewHi : p.view}`;
+    const sc = res && !res.missing ? res.score : null, el = $('score');
+    el.textContent = sc == null ? '–' : sc; el.style.color = sc == null ? '' : sc >= 80 ? 'var(--good)' : sc >= 60 ? 'var(--acc)' : 'var(--bad)';
+    $('breathRow').hidden = !(flow && flow.phase === 'step');
+    if (flow && flow.phase === 'step') { $('breathTxt').textContent = '🌬 ' + (h ? BREATH_HI[flow.step] : BREATH_EN[flow.step]); $('stepBar').style.width = Math.min(100, flow.ms / PACE[flow.pace][1] * 100) + '%'; }
+    let m, good = false;
+    if (flow && flow.phase === 'ready') m = T('तैयार हो जाइए — ', 'Get ready — ') + Math.max(1, Math.ceil((8000 - flow.ms) / 1000)) + T(' · कैमरे की ओर बगल से खड़े होइए', ' · stand sideways to the camera');
+    else if (flow && flow.phase === 'paused') m = T('रुका हुआ — ▶ से जारी रखें', 'Paused — tap Resume');
+    else if (!joints) m = landmarker ? T('थोड़ा पीछे हटिए — शरीर नहीं दिख रहा', 'Step back — no body found') : T('तैयार हो रहा है…', 'Getting ready…');
+    else if (!res || res.missing) m = T('सिर से पैर तक पूरा शरीर फ्रेम में लाइए', 'Fit your whole body, head to feet, in the frame');
+    else { const f = res.checks.filter(c => !pass(c)).sort((a, b) => credit(a) - credit(b))[0];
+      if (f) m = T('सुधार: ' + f.h, 'Fix: ' + f.f); else { good = true; m = flow ? T('बहुत अच्छे — चलते रहिए', 'Good — keep flowing') : T('बहुत अच्छे — ऐसे ही रुकिए', 'Good — hold it!'); } }
+    const idleSurya = surya && !flow && !single;
+    if (idleSurya) { m = T('चक्र और गति चुनें, फिर ▶ दबाएँ — बाकी अपने आप होगा', 'Pick rounds and pace, then press ▶ — the rest is hands-free'); good = false; }
+    $('fix').textContent = m; $('fix').classList.toggle('good', good);
+    $('hold').textContent = flow || idleSurya ? '' : `${T('होल्ड', 'Hold')} ${holdSec.toFixed(1)} s · ${T('सर्वश्रेष्ठ', 'best')} ${best.toFixed(1)} s${fps ? ` · ${fps.toFixed(0)} fps` : ''}`;
+    const quietSurya = surya && !flow && !single;
+    $('checks').innerHTML = res && !res.missing && !quietSurya ? `<div class="t">${S.checks ? '▾' : '▸'} ${T('जाँच', 'Checks')} ${res.checks.filter(pass).length}/${res.checks.length}</div>` +
+      (S.checks ? res.checks.map(c => { const ok = pass(c); return `<div class="ck"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</span><span>${esc(c.n)}</span><span class="${ok ? 'ok' : 'no'}">${c.u === '×' ? c.value.toFixed(1) + '×' : Math.round(c.value) + c.u}</span></div>`; }).join('') : '') : '';
+    $('checks').hidden = !(res && !res.missing) || quietSurya;
+    $('aGhost').classList.toggle('on', S.ghost);
+  }
+
+  // ---------- main loop ----------
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(1000, now - (last || now)); last = now;   // real time even at low fps
+    const L = layout(); g.clearRect(0, 0, cv.width, cv.height);
+    if (landmarker && video.readyState >= 2 && video.currentTime !== lastVideoT) {
+      lastVideoT = video.currentTime;
+      try {
+        const r = landmarker.detectForVideo(video, now), lm = r.landmarks && r.landmarks[0];
+        if (lastDet) { const inst = 1000 / Math.max(1, now - lastDet); fps = fps ? fps * .9 + inst * .1 : inst; } lastDet = now;
+        if (lm) { const raw = lm.map(p => ({x: mirror ? 1 - p.x : p.x, y: p.y, v: p.visibility ?? 1}));
+          joints = joints ? raw.map((n, i) => ({x: joints[i].x + (n.x - joints[i].x) * .55, y: joints[i].y + (n.y - joints[i].y) * .55, v: n.v})) : raw; }
+        else joints = null;
+      } catch (e) {}
+    }
+    video.classList.toggle('mirror', mirror);
+    const res = joints ? evaluate(pose(), joints, L.vw, L.vh) : null;
+    if (joints) draw(joints, res, L);
+    const paused = flow && flow.phase === 'paused';
+    if (!paused) {
+      const sc = res && !res.missing ? res.score : 0, quietSurya = surya && !flow && !single;
+      if (!flow && !quietSurya) { if (sc >= 80) { if (!holdStart) holdStart = now; holdSec = (now - holdStart) / 1000; best = Math.max(best, holdSec); } else if (sc < 70) { holdStart = 0; holdSec = 0; } }
+      if (!flow || flow.phase === 'step') addStat(pose().name, res, dt / 1000, holdSec);
+      if (flow) flowTick(res, dt, now); else if (!quietSurya) coach(res, holdSec, now, false);
+    }
+    if (now - uiAt > 120) { ui(res); uiAt = now; }
+  }
+
+  // ---------- settings ----------
+  async function openSettings() {
+    let cams = []; try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) {}
+    const track = stream && stream.getVideoTracks()[0], caps = track && track.getCapabilities ? track.getCapabilities() : {}, cur = track ? track.getSettings() : {};
+    const zooms = caps.zoom ? [0.5, 0.6, 1, 2, 3, 5, 10].filter(z => z >= caps.zoom.min && z <= caps.zoom.max) : [];
+    const h = H(), lab = (d, i) => d.label || `${T('कैमरा', 'Camera')} ${i + 1}`;
+    sheet(`<h2 style="margin:0 0 8px">${T('सेटिंग', 'Settings')}</h2>
+      <div class="lab">${T('भाषा', 'Language')}</div><div class="row"><button class="pill ${h ? 'on' : ''}" data-s="hi">हिंदी</button><button class="pill ${!h ? 'on' : ''}" data-s="en">English</button></div>
+      ${S.hindi && synth && !hasHindiVoice() ? `<p class="meta">${T('इस डिवाइस में हिंदी आवाज़ नहीं मिली — अंग्रेज़ी में बोलेगा।', 'No Hindi voice on this device — speaking English.')}</p>` : ''}
+      <div class="lab">${T('दिखाएँ', 'Show')}</div><div class="row"><button class="pill ${S.ghost ? 'on' : ''}" data-s="ghost">👻 ${T('घोस्ट', 'Ghost')}</button><button class="pill ${S.checks ? 'on' : ''}" data-s="checks">✓ ${T('जाँच सूची', 'Checklist')}</button><button class="pill ${mirror ? 'on' : ''}" data-s="mirror">⇋ ${T('आईना', 'Mirror')}</button></div>
+      <div class="lab">${T('कैमरा', 'Camera')}</div><div class="row" style="flex-wrap:wrap">${cams.map((d, i) => `<button class="pill ${(cur.deviceId === d.deviceId) ? 'on' : ''}" data-cam="${esc(d.deviceId)}">${esc(lab(d, i))}</button>`).join('') || `<span class="meta">${T('कोई कैमरा नहीं मिला', 'No camera found')}</span>`}</div>
+      ${zooms.length > 1 ? `<div class="lab">Zoom</div><div class="row">${zooms.map(z => `<button class="pill ${Math.abs((cur.zoom || 1) - z) < .05 ? 'on' : ''}" data-zoom="${z}">${z}×</button>`).join('')}</div>` : ''}
+      <div class="lab">${T('या रिकॉर्ड किया वीडियो', 'Or a recorded video')}</div>${fileBtn()}
+      <p class="meta">${fps ? fps.toFixed(0) + ' fps · ' : ''}${video.videoWidth}×${video.videoHeight}</p>
+      <button class="go" data-s="close">${T('बंद करें', 'Done')}</button>`, async b => {
+      const s = b.dataset.s;
+      if (s === 'hi' || s === 'en') { S.hindi = s === 'hi'; saveS(); paintText(); renderPanel(); thumbFor = null; }
+      if (s === 'ghost') { S.ghost = !S.ghost; saveS(); }
+      if (s === 'checks') { S.checks = !S.checks; saveS(); }
+      if (s === 'mirror') { mirror = !mirror; S.mirror = mirror; saveS(); }
+      if (s === 'close') { closeSheet(); return; }
+      if (b.dataset.cam) { S.camId = b.dataset.cam; S.mirror = null; saveS(); closeSheet(); joints = null; await startCamera(); return; }
+      if (b.dataset.zoom && track) { try { await track.applyConstraints({advanced: [{zoom: +b.dataset.zoom}]}); } catch (e) {} }
+      openSettings();
+    });
+  }
+  $('aBack').onclick = () => go('home');
+  $('aVoice').onclick = () => { S.voice = !S.voice; saveS(); paintText(); if (!S.voice) hush(); };
+  $('aGhost').onclick = () => { S.ghost = !S.ghost; saveS(); };
+  $('aSet').onclick = openSettings; $('aCam').onclick = openSettings;
+
+  leaveHooks.asana = leaveHooks.surya = () => { cancelAnimationFrame(raf); raf = 0; stopCamera(); video.removeAttribute('src'); flow = null; hush(); joints = null; };
+
+  return {
+    open(isSurya) {
+      surya = isSurya; single = false; flow = null; joints = null; last = 0;
+      cat = S.cat === 'Surya' ? 'Standing' : S.cat;
+      poseId = isSurya ? 'pranamasana' : (BYID[S.pose] && BYID[S.pose].cat !== 'Surya' ? S.pose : 'tadasana');
+      resetPose(); paintText(); renderPanel(); thumbFor = null;
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); boot();
+    },
+  };
+})();
+
+// ===== Pranayama: guided breathing with voice, beeps, vibration and a breath circle =====
+const Breath = (() => {
+  const EX = DATA.breath.exercises, READY = 6000;
+  let pl = null, raf = 0, last = 0, actx = null;
+  const phasesOf = e => (e.type === 'rounds' ? e.round : e.cycle).map(p => p.n ? {k: p.k, ms: p.n * p.ms, en: p.en, hi: p.hi, beats: p.n, beatMs: p.ms} : {k: p.k, ms: p.s * 1000, en: p.en, hi: p.hi, beats: 0, beatMs: 0});
+  const pattern = e => { const ps = phasesOf(e); return e.type === 'rounds' ? ps.map(p => p.beats ? `${p.beats} × ${p.beatMs / 1000} s` : `${T('विश्राम', 'rest')} ${p.ms / 1000} s`).join(' · ') : ps.map(p => p.ms / 1000).join(' · '); };
+  function plan(e) { const ps = phasesOf(e), out = [{k: 'ready', ms: READY, en: e.how, hi: e.howHi, beats: 0}];
+    if (e.type === 'rounds') { for (let r = 0; r < S.breathRounds; r++) for (const p of ps) if (!(r === S.breathRounds - 1 && p.k === 'rest')) out.push(p); }
+    else { const cyc = ps.reduce((s, p) => s + p.ms, 0), n = Math.max(1, Math.floor(S.breathMin * 60000 / cyc)); for (let i = 0; i < n; i++) out.push(...ps); }
+    return out; }
+
+  function render(done) {
+    const h = H(), e = EX.find(x => x.id === S.breathEx) || EX[0];
+    $('bChoose').innerHTML = (done ? `<p class="ok" style="font-weight:600">${esc(done)}</p>` : '') +
+      EX.map(x => `<div class="card ex ${x.id === e.id ? 'on' : ''}" data-ex="${x.id}"><span class="pt">${esc(pattern(x))}</span><b class="${x.id === e.id ? 'accent' : ''}">${esc(h ? x.hi : x.name)}</b>
+        <div class="meta">${esc(h ? x.name + ' · ' + x.en : x.hi + ' · ' + x.en)}</div>${x.id === e.id ? `<div class="how">${esc(h ? x.howHi : x.how)}</div><div class="cau">⚠ ${esc(h ? x.caution[1] : x.caution[0])}</div>` : ''}</div>`).join('') +
+      `<div class="lab">${e.type === 'rounds' ? T('राउंड', 'Rounds') : T('समय', 'Time')}</div><div class="row">${e.type === 'rounds' ? [1, 3, 5].map(n => `<button class="pill ${n === S.breathRounds ? 'on' : ''}" data-rounds="${n}">${n}</button>`).join('')
+        : [2, 5, 10, 15].map(n => `<button class="pill ${n === S.breathMin ? 'on' : ''}" data-min="${n}">${n} ${T('मि', 'min')}</button>`).join('')}</div>
+      <button class="go" data-start="1">▶ ${esc(h ? e.hi + ' शुरू करें' : 'Start ' + e.name)}</button>
+      <p class="meta">${T('कैमरा बंद रहता है। आँखें बंद रख सकते हैं — आवाज़, बीप और कंपन मार्गदर्शन करेंगे।', 'The camera stays off. You can close your eyes — voice, beeps and vibration guide you.')}</p>`;
+  }
+  $('bChoose').addEventListener('click', ev => { const t = ev.target.closest('[data-ex],[data-rounds],[data-min],[data-start]'); if (!t) return; const d = t.dataset;
+    if (d.ex) S.breathEx = d.ex; if (d.rounds) S.breathRounds = +d.rounds; if (d.min) S.breathMin = +d.min; saveS();
+    if (d.start) { start(); return; } render(); });
+
+  function beep() { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.value = .08; o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .07); } catch (e) {} }
+  function start() {
+    const e = EX.find(x => x.id === S.breathEx) || EX[0], p = plan(e);
+    try { actx = actx || new AudioContext(); actx.resume(); } catch (_) {}
+    pl = {e, plan: p, i: 0, el: 0, played: 0, total: p.reduce((s, q) => s + q.ms, 0), paused: false, lastBeat: 0};
+    $('bChoose').hidden = true; $('bPlay').hidden = false; $('bName').textContent = H() ? e.hi : e.name; labels();
+    hush(); speak(`${e.name}. ${e.how}`, `${e.hi}। ${e.howHi}`);
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  }
+  const labels = () => { $('bPause').textContent = pl && pl.paused ? T('▶ जारी', '▶ Resume') : T('❚❚ रोकें', '❚❚ Pause'); $('bStop').textContent = T('■ बंद', '■ Stop'); };
+  function stop(done) { pl = null; cancelAnimationFrame(raf); $('bPlay').hidden = true; $('bChoose').hidden = false; render(done); }
+  $('bStop').onclick = () => { hush(); stop(); };
+  $('bPause').onclick = () => { if (pl) { pl.paused = !pl.paused; hush(); labels(); } };
+
+  function tick(dt) {
+    if (pl.paused) return; pl.el += dt; pl.played += dt; const ph = pl.plan[pl.i];
+    if (pl.el >= ph.ms) { pl.el -= ph.ms; pl.i++; pl.lastBeat = 0;
+      if (pl.i >= pl.plan.length) { const e = pl.e, sec = (pl.total - READY) / 1000;
+        speak(`${e.name} complete. Sit quietly for a moment.`, `${e.hi} पूरा। कुछ क्षण शांत बैठें।`); buzz(300);
+        sess.breath[e.name] = (sess.breath[e.name] || 0) + sec; saveSess(true);
+        stop(T(`✓ ${e.hi} पूरा — ${(sec / 60).toFixed(1)} मिनट · सत्र सेव हुआ`, `✓ ${e.name} done — ${(sec / 60).toFixed(1)} min · session saved`)); return; }
+      const n = pl.plan[pl.i]; speak(n.en, n.hi); buzz(n.k === 'rest' ? 120 : 45); if (n.beats) beep(); return; }
+    if (ph.beats) { const b = Math.floor(pl.el / ph.beatMs); if (b > pl.lastBeat && b < ph.beats) { pl.lastBeat = b; beep(); } }
+  }
+  const ease = t => t * t * (3 - 2 * t);
+  function circle() { const ph = pl.plan[pl.i], p = Math.min(1, pl.el / ph.ms);
+    switch (ph.k) { case 'in': return .42 + .58 * ease(p); case 'hold': return 1; case 'out': return 1 - .58 * ease(p); case 'holdOut': return .42;
+      case 'pump': { const bp = (pl.el % ph.beatMs) / ph.beatMs; return .55 + .3 * Math.min(1, bp * 2.5); }
+      case 'bellows': { const bp = (pl.el % ph.beatMs) / ph.beatMs; return bp < .5 ? .45 + .55 * ease(bp * 2) : 1 - .55 * ease((bp - .5) * 2); }
+      case 'rest': return .62 + .06 * Math.sin(pl.el / 1000 * Math.PI / 2); default: return .5; } }
+  function frame(now) {
+    if (!pl) return; const dt = Math.min(100, now - last); last = now; tick(dt); if (!pl) return;
+    const cv = $('bCv'), r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(r.width * d)) { cv.width = Math.round(r.width * d); cv.height = cv.width; }
+    const g = cv.getContext('2d'), W = cv.width, R = W / 2, c = circle(); g.clearRect(0, 0, W, W);
+    g.fillStyle = '#0b0c1c'; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 2; g.beginPath(); g.arc(R, R, R - 2, 0, 7); g.stroke();
+    const gr = g.createRadialGradient(R, R, 0, R, R, R * c); gr.addColorStop(0, 'rgba(127,216,255,.9)'); gr.addColorStop(1, 'rgba(58,91,217,.35)');
+    g.fillStyle = gr; g.beginPath(); g.arc(R, R, R * c, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(R, R, R * .42, 0, 7); g.stroke();
+    const ph = pl.plan[pl.i], h = H();
+    $('bCue').textContent = h ? ph.hi : ph.en;
+    $('bNum').textContent = ph.beats ? String(ph.beats - Math.floor(pl.el / ph.beatMs)) : String(Math.max(1, Math.ceil((ph.ms - pl.el) / 1000)));
+    const rem = Math.max(0, Math.round((pl.total - pl.played) / 1000)); $('bLeft').textContent = T('बाकी ', 'Left ') + Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0');
+    raf = requestAnimationFrame(frame);
+  }
+  leaveHooks.breath = () => { if (pl) { hush(); stop(); } };
+  return { open() { paintText(); stop(); } };
+})();
+
+// ===== Meditation: japa counted by the microphone (loudness only), and a silent timer with a temple bell =====
+class ChantCounter {   // mirrors app/.../ChantCounter.kt
+  constructor(ratio = 3.2, gap = 500) { Object.assign(this, {ratio, gap, count: 0, noise: 0, level: 0, cal: true, voiced: false, c: [], cm: 0, run: 0, vm: 0, sm: 0, carry: 0, mute: 0, recent: [], smooth: -1}); }
+  get on() { return Math.max(this.noise * this.ratio, 0.003); }
+  get typ() { return this.recent.length >= 3 ? [...this.recent].sort((a, b) => a - b)[this.recent.length >> 1] : 0; }
+  muteFor(ms) { this.mute = Math.max(this.mute, ms); this.voiced = false; this.run = 0; this.vm = 0; this.sm = 0; this.carry = 0; }
+  process(raw, f = 20) {
+    this.smooth = this.smooth < 0 ? raw : this.smooth * .5 + raw * .5; const r = this.smooth; this.level = r;
+    if (this.mute > 0) { this.mute -= f; return false; }
+    if (this.cal) { this.c.push(r); this.cm += f; if (this.cm >= 2000) { this.noise = Math.max([...this.c].sort((a, b) => a - b)[Math.floor(this.c.length / 5)], 1e-5); this.cal = false; } return false; }
+    if (!this.voiced) { if (r < this.noise) this.noise = this.noise * .9 + r * .1; else if (r < this.noise * 2) this.noise = this.noise * .995 + r * .005;
+      this.run = r > this.on ? this.run + 1 : 0; if (this.run >= 3) { this.voiced = true; this.vm = this.run * f; this.sm = 0; } return false; }
+    if (r > Math.max(this.on * .6, this.noise * 1.8)) { this.vm += f + this.sm; this.sm = 0; return false; }
+    this.sm += f; if (this.sm < this.gap) return false;
+    const d = this.vm + this.carry; this.voiced = false; this.run = 0; this.vm = 0; this.sm = 0;
+    if (d < 350) { this.carry = 0; return false; }
+    const t = this.typ; if (t > 0 && d < t * .45 && this.carry === 0) { this.carry = d; return false; }
+    this.carry = 0; this.count++; this.recent.push(d); if (this.recent.length > 7) this.recent.shift(); return true;
+  }
+}
+
+const Japa = (() => {
+  const MANTRAS = [['ॐ नमः शिवाय', 'Om Namah Shivaya'], ['ॐ', 'Om']];
+  const SENS = {LOW: [5, 'कम', 'Low'], MEDIUM: [3.2, 'मध्यम', 'Medium'], HIGH: [2.2, 'ज़्यादा', 'High']};
+  const GAPS = [[350, 'छोटा', 'Short'], [500, 'सामान्य', 'Normal'], [800, 'लंबा', 'Long']];
+  let run = null, raf = 0, last = 0, actx = null, timer = 0;
+
+  function ctx() { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); return actx; }
+  function bell() { try { const a = ctx(), t0 = a.currentTime, out = a.createGain(); out.gain.value = .28; out.connect(a.destination);
+    [[1, 1], [2.76, .5], [5.4, .25], [8.93, .12]].forEach(([r, amp], k) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 392 * r;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(amp, t0 + .005); g.gain.exponentialRampToValueAtTime(.0001, t0 + 3.2 / (1 + k * .9)); o.connect(g).connect(out); o.start(t0); o.stop(t0 + 3.3); }); } catch (e) {} }
+
+  const p = (lab, vals, cur, key, name) => `<div class="lab">${lab}</div><div class="row">${vals.map(v => `<button class="pill ${String(v[0]) === String(cur) ? 'on' : ''}" data-${key}="${v[0]}">${name(v)}</button>`).join('')}</div>`;
+  function render(done) {
+    const h = H();
+    $('mChoose').innerHTML = (done ? `<p class="ok" style="font-weight:600">${esc(done)}</p>` : '') +
+      `<div class="row"><button class="pill ${S.medMode === 'japa' ? 'on' : ''}" data-mode="japa">📿 ${T('जाप', 'Japa')}</button><button class="pill ${S.medMode === 'sit' ? 'on' : ''}" data-mode="sit">🧘 ${T('मौन ध्यान', 'Silent sitting')}</button></div>` +
+      (S.medMode === 'japa' ? `<div class="card"><div class="center accent" style="font-size:38px;font-weight:700">${MANTRAS[S.mantra][0]}</div>
+        ${p(T('मंत्र', 'Mantra'), MANTRAS.map((m, i) => [i, m]), S.mantra, 'mantra', v => v[1][0])}
+        ${p(T('संख्या', 'Count'), [11, 21, 54, 108, 216, 1008].map(n => [n]), S.japaTarget, 'target', v => v[0])}
+        ${p(T('माइक संवेदनशीलता', 'Mic sensitivity'), Object.entries(SENS).map(([k, v]) => [k, v]), S.japaSens, 'sens', v => h ? v[1][1] : v[1][2])}
+        ${p(T('जाप के बीच विराम', 'Pause between chants'), GAPS, S.japaGap, 'gap', v => h ? v[1] : v[2])}
+        <p class="meta">${T('डिवाइस पास रखें। हर जाप के बाद हल्का विराम लें — माइक आवाज़ की लहर गिनता है, कुछ भी रिकॉर्ड या भेजा नहीं जाता। छूटा जाप माला पर टैप करके जोड़ें।', 'Keep the device near you and pause briefly after each chant — the mic counts each wave of sound; nothing is recorded or sent. Tap the mala to add a missed chant.')}</p></div>
+        <button class="go" data-go2="japa">▶ ${T('जाप शुरू करें', 'Start japa')}</button><button class="pill" data-go2="tap" style="margin-top:8px">👆 ${T('बिना माइक — टैप से गिनें', 'Without mic — count by tapping')}</button>`
+      : `<div class="card">${p(T('समय', 'Time'), [5, 10, 15, 20, 30, 45].map(n => [n]), S.medMin, 'min', v => v[0] + T(' मि', ' min'))}
+        ${p(T('बीच में घंटी', 'Interval bell'), [0, 5, 10].map(n => [n]), S.medInterval, 'intv', v => v[0] ? T(`हर ${v[0]} मि`, `Every ${v[0]} min`) : T('नहीं', 'None'))}
+        <p class="meta">${T('शुरू और अंत में मंदिर की घंटी बजेगी। आँखें बंद करें, श्वास पर ध्यान दें।', 'A temple bell rings at the start and end. Close your eyes and rest your attention on the breath.')}</p></div>
+        <button class="go" data-go2="sit">▶ ${T('ध्यान शुरू करें', 'Start meditation')}</button>`);
+  }
+  $('mChoose').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.mode) S.medMode = d.mode; if (d.mantra) S.mantra = +d.mantra; if (d.target) S.japaTarget = +d.target; if (d.sens) S.japaSens = d.sens;
+    if (d.gap) S.japaGap = +d.gap; if (d.min) S.medMin = +d.min; if (d.intv) S.medInterval = +d.intv; saveS();
+    if (d.go2) { start(d.go2); return; } render(); });
+
+  async function start(kind) {
+    hush(); ctx();
+    run = {kind, c: new ChantCounter(SENS[S.japaSens][0], S.japaGap), el: 0, paused: false, malas: 0, stream: null, an: null, buf: null, wasCal: true};
+    if (kind === 'japa') {
+      if (SANDBOXED || !window.isSecureContext || !navigator.mediaDevices) { run = null; render(T('⚠ माइक के लिए YogaPro को https पते या localhost से खोलें। अभी "टैप से गिनें" इस्तेमाल करें।', '⚠ For the mic, open YogaPro from an https address or localhost. Use "count by tapping" for now.')); return; }
+      try {
+        run.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}, video: false});
+        const src = actx.createMediaStreamSource(run.stream); run.an = actx.createAnalyser(); run.an.fftSize = 1024; src.connect(run.an); run.buf = new Float32Array(run.an.fftSize);
+      } catch (e) { run = null; render(T('⚠ माइक की अनुमति नहीं मिली (पता-बार में 🔒)। "टैप से गिनें" इस्तेमाल कर सकते हैं।', '⚠ Microphone permission was not given (🔒 in the address bar). You can count by tapping.')); return; }
+    }
+    $('mChoose').hidden = true; $('mPlay').hidden = false;
+    $('mMantra').textContent = kind === 'sit' ? '' : MANTRAS[S.mantra][0];
+    $('mMinus').hidden = kind === 'sit'; $('mLvlWrap').hidden = kind !== 'japa';
+    bell(); run.c.muteFor(3500); labels();
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    clearInterval(timer);
+    if (kind === 'japa') timer = setInterval(listen, 20);   // ~50 loudness readings per second
+  }
+  function listen() {
+    if (!run || run.paused || !run.an) return;
+    run.an.getFloatTimeDomainData(run.buf); let s = 0; for (let i = 0; i < run.buf.length; i++) s += run.buf[i] * run.buf[i];
+    const c = run.c, hit = c.process(Math.sqrt(s / run.buf.length));
+    if (run.wasCal && !c.cal) { run.wasCal = false; buzz(120); }
+    if (hit) counted();
+  }
+  function counted() {
+    const c = run.c; buzz(25);
+    if (c.count % 108 === 0 && c.count / 108 > run.malas) { run.malas = c.count / 108; bell(); c.muteFor(3500); buzz(250); }
+    if (c.count >= S.japaTarget) setTimeout(finish, 300);
+  }
+  const labels = () => { $('mPause').textContent = run && run.paused ? T('▶ जारी', '▶ Resume') : T('❚❚ रोकें', '❚❚ Pause'); $('mStop').textContent = T('■ समाप्त', '■ Finish'); };
+  function finish() {
+    if (!run) return; const r = run; run = null; clearInterval(timer); cancelAnimationFrame(raf);
+    if (r.stream) r.stream.getTracks().forEach(t => t.stop());
+    $('mPlay').hidden = true; $('mChoose').hidden = false;
+    if (r.kind === 'sit') {
+      if (r.el > 30000) { sess.med += r.el / 1000; saveSess(true); render(T(`🙏 ध्यान — ${(r.el / 60000).toFixed(1)} मिनट · सत्र सेव हुआ`, `🙏 Meditation — ${(r.el / 60000).toFixed(1)} min · session saved`)); } else render();
+    } else if (r.c.count > 0) {
+      const m = MANTRAS[S.mantra]; sess.japa[m[1]] = (sess.japa[m[1]] || 0) + r.c.count; sess.japaSec += r.el / 1000; saveSess(true);
+      render(T(`🙏 ${m[0]} — ${r.c.count} जाप · ${Math.floor(r.c.count / 108)} माला · सत्र सेव हुआ`, `🙏 ${m[1]} — ${r.c.count} chants · ${Math.floor(r.c.count / 108)} malas · session saved`));
+    } else render();
+  }
+  $('mStop').onclick = finish;
+  $('mPause').onclick = () => { if (run) { run.paused = !run.paused; labels(); } };
+  $('mMinus').onclick = () => { if (run) run.c.count = Math.max(0, run.c.count - 1); };
+  $('mala').onclick = () => { if (run && run.kind !== 'sit') { run.c.count++; counted(); } };
+
+  function frame(now) {
+    if (!run) return; const dt = Math.min(100, now - last); last = now; const h = H();
+    if (!run.paused) { run.el += dt;
+      if (run.kind === 'sit') { const total = S.medMin * 60000;
+        if (S.medInterval && Math.floor(run.el / (S.medInterval * 60000)) > Math.floor((run.el - dt) / (S.medInterval * 60000)) && run.el < total) bell();
+        if (run.el >= total) { bell(); setTimeout(bell, 1800); setTimeout(bell, 3600); finish(); return; } } }
+    const cv = $('mCv'), rc = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(rc.width * d)) { cv.width = Math.round(rc.width * d); cv.height = cv.width; }
+    const g = cv.getContext('2d'), W = cv.width, C = W / 2; g.clearRect(0, 0, W, W);
+    g.fillStyle = '#0b0a1e'; g.beginPath(); g.arc(C, C, C, 0, 7); g.fill();
+    if (run.kind === 'sit') {
+      const total = S.medMin * 60000, pulse = .5 + .5 * Math.sin(run.el / 1000 * 2 * Math.PI / 10), gr = g.createRadialGradient(C, C, 0, C, C, C);
+      gr.addColorStop(0, `rgba(255,183,3,${.1 + .25 * pulse})`); gr.addColorStop(1, 'rgba(255,183,3,0)'); g.fillStyle = gr; g.beginPath(); g.arc(C, C, C, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,183,3,.75)'; g.lineWidth = W / 100; g.beginPath(); g.arc(C, C, C * .9, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, run.el / total)); g.stroke();
+      const left = Math.max(0, Math.round((total - run.el) / 1000)); $('mCount').textContent = 'ॐ'; $('mSub').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); $('mHint').textContent = '';
+    } else {
+      const c = run.c, R = C * .9, inM = c.count % 108, full = c.count > 0 && inM === 0;
+      const glow = g.createRadialGradient(C, C, 0, C, C, R * .75); glow.addColorStop(0, `rgba(159,180,255,${c.voiced ? .55 : .15})`); glow.addColorStop(1, 'rgba(159,180,255,0)');
+      g.fillStyle = glow; g.beginPath(); g.arc(C, C, R * .75, 0, 7); g.fill();
+      for (let i = 0; i < 108; i++) { const a = -Math.PI / 2 + 2 * Math.PI * i / 108; g.fillStyle = (full || i < inM) ? '#ffb703' : 'rgba(255,255,255,.2)';
+        g.beginPath(); g.arc(C + R * Math.cos(a), C + R * Math.sin(a), i === 0 ? W / 55 : W / 105, 0, 7); g.fill(); }
+      $('mCount').textContent = run.kind === 'japa' && (c.cal || c.mute > 0) ? '…' : c.count;
+      $('mSub').textContent = `/ ${S.japaTarget} · ${T('माला', 'mala')} ${Math.floor(c.count / 108)}`;
+      $('mLvl').style.width = Math.min(100, c.level / (c.on * 3) * 100) + '%'; $('mLvl').style.background = c.voiced ? '#ffb703' : '#9fb4ff';
+      $('mHint').textContent = run.kind === 'tap' ? T('हर जाप के बाद माला पर टैप करें', 'Tap the mala after each chant')
+        : run.paused ? T('रुका हुआ', 'Paused') : (c.cal || c.mute > 0) ? T('घंटी के बाद 2 सेकंड शांत रहें — कंपन होने पर जाप शुरू करें', 'After the bell stay quiet 2 s — start chanting at the buzz')
+        : T('जाप करें — हर जाप के बाद हल्का विराम · छूटा जाप: माला टैप करें', 'Chant — brief pause after each · missed one? tap the mala');
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  leaveHooks.japa = () => { if (run) finish(); };
+  return { open() { paintText(); $('mPlay').hidden = true; $('mChoose').hidden = false; render(); } };
+})();
+
+// ===== start =====
+paintText();
+{ const h = (location.hash || '').slice(1); go(['asana', 'surya', 'breath', 'japa', 'history'].includes(h) ? h : 'home'); }
+</script>
+</body>
+</html>

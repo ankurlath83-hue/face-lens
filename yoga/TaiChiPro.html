@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>TaiChiPro</title>
+<meta name="description" content="TaiChiPro — tai chi with live posture scoring, a hands-free guided form, a flow and balance meter, Zhan Zhuang standing and qigong breathing. Runs in the browser; nothing leaves your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%230D1A1A'/%3E%3Ccircle cx='54' cy='54' r='32' fill='%23F4EFE6'/%3E%3Cpath d='M54 22a32 32 0 0 1 0 64a16 16 0 0 1 0-32a16 16 0 0 0 0-32z' fill='%2317202A'/%3E%3Ccircle cx='54' cy='38' r='5' fill='%23F4EFE6'/%3E%3Ccircle cx='54' cy='70' r='5' fill='%2317202A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Hind:wght@400;600;700&display=swap" rel="stylesheet">
+<style>/* VOICE: unhurried, like a park at dawn. IDEA: an ink-wash scroll — dark ink ground, jade and rice-paper. PICTURE: the live stage, the breath circle, the yin-yang.
+   COLOUR: ink #0d1a1a, jade #3fbf9f accent, warm paper #f4efe6, cinnabar for corrections. TYPE: Space Grotesk + Hind. LAYOUT: one task per screen. */
+:root{--bg:#0d1a1a;--bg2:#0a1414;--card:#16282a;--ink:#f4efe6;--mut:#a9bdb8;--acc:#5fd3b2;--good:#7ee08a;--bad:#ff6a4d;--air:#9fd8ff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Hind,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.score,.n,.c{font-family:"Space Grotesk",Hind,system-ui,sans-serif}
+button,label.pill{font:600 15px Hind,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.scr{display:none;min-height:100%;min-height:100dvh}.scr.on{display:block}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;min-width:48px;padding:0 16px;border-radius:999px;border:0;background:#ffffff22;white-space:nowrap}
+.pill.on{background:var(--acc);color:#0a1414}
+.row{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none;align-items:center}.row::-webkit-scrollbar{display:none}
+.row2{display:flex;gap:10px;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.big2{flex:1;min-height:58px;border-radius:16px;border:0;background:var(--card);font-size:17px;font-weight:700}
+.go{width:100%;min-height:58px;border-radius:16px;border:0;background:var(--acc);color:#111;font-size:18px;font-weight:700;margin-top:6px}
+.meta{color:var(--mut);font-size:14px}.center{text-align:center}.accent{color:var(--acc)}.big{font-size:20px}
+.fine{color:#8a8db0;font-size:12px;margin:4px 2px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 18px;border-radius:999px;z-index:50;font-weight:600}
+
+/* home */
+.home{max-width:620px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));display:grid;gap:14px;
+  background:radial-gradient(120% 60% at 50% 0%,#17322f,var(--bg2));min-height:100dvh}
+.hrow{display:flex;align-items:center;gap:8px}.hrow>div:first-child{flex:1}
+.home h1{margin:0;font-size:32px;line-height:1.05;color:var(--acc)}.greet{font-size:17px}
+.hbtns{display:flex;gap:8px}
+.todayCard{display:grid;grid-template-columns:1fr 1fr;background:#ffffff14;border-radius:18px;padding:14px 16px}
+.todayCard small{display:block;color:var(--mut);font-size:13px}.todayCard b{font:700 30px "Space Grotesk",Hind,sans-serif}
+.tile{display:flex;align-items:center;gap:14px;min-height:92px;padding:14px 18px;border:0;border-radius:20px;color:#fff;text-align:left}
+.tile .ti{font-size:40px;line-height:1}.tile b{display:block;font-size:21px}.tile small{font-size:14px;opacity:.92;font-weight:400}.tile i{margin-left:auto;font-style:normal;font-size:32px}
+.t1{background:linear-gradient(90deg,#1f7a64,#1f7a648c)}.t2{background:linear-gradient(90deg,#b4442c,#b4442c8c)}
+.t3{background:linear-gradient(90deg,#4f6b2a,#4f6b2a8c)}.t4{background:linear-gradient(90deg,#2c5e86,#2c5e868c)}
+.wide{min-height:54px;border-radius:16px;border:0;background:#ffffff18;font-size:16px}
+
+/* asana stage */
+#s-asana{background:#000}
+.stage{position:fixed;inset:0;overflow:hidden;background:#000}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage video.mirror{transform:scaleX(-1)}
+.stage #cv{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));background:#0d1a1ac8;border-radius:18px;padding:12px 14px;backdrop-filter:blur(6px)}
+.hudTop{display:flex;align-items:center;gap:10px}
+#thumb{width:58px;height:58px;flex:none;background:#ffffff18;border-radius:12px}
+.hudName{flex:1}.hudName h2{margin:0;font-size:clamp(18px,5vw,22px);line-height:1.15;color:var(--acc)}
+.sub{color:var(--mut);font-size:13px;line-height:1.3}
+.score{font-size:clamp(38px,11vw,50px);font-weight:700;line-height:1}
+.fix{font-weight:600;font-size:17px;margin-top:6px;color:var(--acc)}.fix.good{color:var(--good)}
+.hrow2{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.breathTxt{color:var(--air);font-weight:700;font-size:18px;margin-top:6px}
+.bar{height:6px;border-radius:3px;background:#ffffff22;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.panel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.checks{background:#0d1a1ac8;border-radius:18px;padding:10px 14px;cursor:pointer}
+.checks .t{color:var(--mut);font-size:13px}
+.checks .ck{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:6px;font-size:15px;padding:2px 0}
+.ok{color:var(--good)}.no{color:var(--bad)}
+.chip{flex:none;min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#000b;color:#fff}.chip.on{background:var(--acc);color:#111}
+.suryaCard{background:#0d1a1ae6;border-radius:18px;padding:12px;display:grid;gap:8px;width:100%}
+.ctrl{display:flex;gap:8px;width:100%}.ctrl button{flex:1;min-height:58px;border:0;border-radius:16px;background:#16282ae8;font-size:17px;font-weight:700}
+.overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;background:#0d1a1af0;gap:12px}
+@media (orientation:landscape) and (max-height:600px),(min-width:900px) and (orientation:landscape){
+  .hud{right:auto;width:min(400px,42vw);max-height:calc(55vh);overflow:auto}
+  .panel{right:auto;width:min(400px,42vw);top:auto;max-height:42vh;overflow:auto}
+}
+
+/* pages */
+.page{max-width:640px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));min-height:100dvh;background:var(--bg2)}
+.ptop{display:flex;align-items:center;gap:8px}.ptop h2{margin:0;font-size:24px}
+.link{min-height:48px;border:0;background:none;color:var(--acc);font-size:16px;padding:0 8px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-top:10px}
+.ex{cursor:pointer;border:2px solid transparent}.ex.on{border-color:var(--acc)}
+.ex b{font-size:18px}.ex .pt{float:right;color:var(--mut);font-size:13px}.ex .how{margin-top:6px}.ex .cau{margin-top:6px;font-size:13px;color:#ffb38a}
+.lab{color:var(--mut);font-size:14px;margin:10px 0 2px}
+.circle,.mala{position:relative;aspect-ratio:1;width:min(92vw,440px);margin:8px auto;border-radius:50%}
+.circle canvas,.mala canvas{position:absolute;inset:0;width:100%;height:100%}
+.circle .lbl,.mala .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 16%;pointer-events:none}
+.circle .lbl b{font-size:clamp(18px,5.5vw,24px)}.n{font-size:clamp(44px,13vw,60px);font-weight:700;color:var(--acc)}
+.mala{cursor:pointer;user-select:none}.c{font-size:clamp(56px,16vw,76px);font-weight:700}.msub{color:var(--mut)}
+.mantra{font-size:32px}
+.lvl{height:10px;border-radius:5px;background:#ffffff22;position:relative;overflow:hidden;margin:6px 0}
+.lvl i{position:absolute;left:0;top:0;bottom:0;background:#9fb4ff}.lvl b{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:33.3%}
+.totals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-radius:16px;padding:12px;margin-top:8px;text-align:center}
+.totals b{display:block;font-size:18px}.totals small{color:var(--mut);font-size:11px}
+.sess .l{display:flex;justify-content:space-between;gap:8px}.sess .wk{color:#ff8a8a;font-size:13px}
+.fig{position:relative;height:170px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+
+.sheet{position:fixed;inset:0;background:#0008;z-index:40;display:grid;place-items:end center}
+.sheetIn{width:min(560px,100%);max-height:85dvh;overflow:auto;background:#16282a;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+
+@media print{body{background:#fff;color:#000}.scr{display:none!important}#s-history.on{display:block!important}
+  #s-history .page>*:not(#report){display:none}#report{display:block!important}}
+.rep{background:#fff;color:#16172b;border-radius:14px;overflow:hidden;margin-top:12px}
+.rep .hd{background:#16172b;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.rep .hd b{color:#ffb703;font:700 22px "Space Grotesk",sans-serif}.rep .bd{padding:12px 16px}
+.rep .barr{height:14px;background:#ecebe4;border-radius:8px;overflow:hidden}.rep .barr i{display:block;height:100%}
+.rep .ps{border-top:1px solid #e2dfd8;padding:8px 0;font-size:14px}
+
+.meters{display:flex;gap:14px;margin-top:4px;font-size:14px;color:var(--mut)}.meters b{font-family:"Space Grotesk",sans-serif;font-size:16px;color:var(--ink)}
+.home h1{letter-spacing:.5px}
+</style>
+</head>
+<body>
+<!-- HOME -->
+<section class="scr on" id="s-home">
+  <div class="home">
+    <div class="hrow">
+      <div><h1>TaiChiPro</h1><div class="greet" id="greet"></div></div>
+      <div class="hbtns"><button class="pill" id="hMusic">🎵</button><button class="pill" id="hVoice">🔊</button><button class="pill" id="hLang">हिंदी</button></div>
+    </div>
+    <div class="todayCard">
+      <div><small data-t="आज|Today"></small><b><span id="hMin">0</span> <span data-t="मिनट|min"></span></b></div>
+      <div><small data-t="लगातार दिन|Day streak"></small><b id="hStreak">0</b></div>
+    </div>
+    <button class="tile t1" data-go="surya"><span class="ti">☯</span><span><b data-t="निर्देशित फ़ॉर्म|Guided form"></b><small data-t="13 चरण, अपने आप आगे · श्वास के साथ|13 steps, hands-free · with the breath"></small></span><i>›</i></button>
+    <button class="tile t2" data-go="asana"><span class="ti">🥋</span><span><b data-t="चालें|Moves"></b><small data-t="12 चालें · कैमरा मुद्रा और प्रवाह जाँचता है|12 moves · the camera checks posture and flow"></small></span><i>›</i></button>
+    <button class="tile t3" data-go="zhan"><span class="ti">🌳</span><span><b data-t="ज़ान ज़ुआंग|Zhan Zhuang"></b><small data-t="खड़ा ध्यान · स्थिरता मीटर|Standing post · stillness meter"></small></span><i>›</i></button>
+    <button class="tile t4" data-go="breath"><span class="ti">🌬</span><span><b data-t="चीगोंग श्वास|Qigong breathing"></b><small data-t="दान्तियन श्वास, आकाश उठाना…|Dantian breathing, Lifting the Sky…"></small></span><i>›</i></button>
+    <button class="wide" data-go="history">📈 <span data-t="प्रगति और इतिहास|Progress & history"></span></button>
+    <p class="fine" data-t="सब कुछ इसी डिवाइस पर — कोई खाता नहीं, कोई अपलोड नहीं। अभ्यास मार्गदर्शन है, चिकित्सा सलाह नहीं।|Everything stays on this device — no account, no uploads. A practice guide, not medical advice."></p>
+    <p class="fine" id="secureNote" hidden></p>
+  </div>
+</section>
+
+<!-- ASANA / SURYA -->
+<section class="scr" id="s-asana">
+  <div class="stage" id="stage">
+    <video id="video" playsinline muted></video>
+    <canvas id="cv"></canvas>
+    <div class="hud" id="hud">
+      <div class="hudTop">
+        <canvas id="thumb" width="116" height="116"></canvas>
+        <div class="hudName"><div class="sub" id="flowLine"></div><h2 id="pName"></h2><div class="sub" id="pSub"></div></div>
+        <div class="score" id="score">–</div>
+      </div>
+      <div id="breathRow" hidden><div class="breathTxt" id="breathTxt"></div><div class="bar"><i id="stepBar"></i></div></div>
+      <div class="fix" id="fix"></div>
+      <div class="meta" id="hold"></div>
+      <div class="meters" id="meters"></div>
+      <div class="hrow2">
+        <button class="pill" id="aBack">←</button><button class="pill" id="aVoice">🔊</button><button class="pill on" id="aGhost">👻</button>
+        <button class="pill" id="aMusic">🎵</button><button class="pill" id="aCam">📷</button><button class="pill" id="aSet">⚙</button>
+      </div>
+    </div>
+    <div class="panel" id="panel">
+      <div class="checks" id="checks"></div>
+      <div class="row" id="cats"></div>
+      <div class="row" id="chips"></div>
+    </div>
+    <div class="overlay" id="camMsg" hidden></div>
+  </div>
+</section>
+
+<!-- BREATH -->
+<section class="scr" id="s-breath">
+  <div class="page">
+    <div class="ptop"><button class="link" data-go="home">← <span data-t="वापस|Back"></span></button><h2>🌬 <span data-t="चीगोंग श्वास|Qigong breathing"></span></h2></div>
+    <div id="bChoose"></div>
+    <div id="bPlay" hidden>
+      <div class="center"><b id="bName" class="accent big"></b><div class="meta" id="bLeft"></div></div>
+      <div class="circle"><canvas id="bCv"></canvas><div class="lbl"><b id="bCue"></b><div class="n" id="bNum"></div></div></div>
+      <div class="row2"><button class="big2" id="bPause"></button><button class="big2" id="bStop"></button></div>
+    </div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section class="scr" id="s-history">
+  <div class="page">
+    <div class="ptop"><button class="link" data-go="home">← <span data-t="वापस|Back"></span></button><h2 data-t="आपकी प्रगति|Your progress"></h2></div>
+    <div class="totals" id="totals"></div>
+    <div id="chartBox"></div>
+    <div id="hist"></div>
+    <div class="row" style="margin-top:14px"><button class="pill" id="exportBtn">⬇ <span data-t="बैकअप सेव करें|Save backup"></span></button>
+      <label class="pill">⬆ <span data-t="बैकअप लोड करें|Load backup"></span><input type="file" id="importIn" accept="application/json" hidden></label></div>
+    <div id="report"></div>
+  </div>
+</section>
+
+<!-- SETTINGS SHEET -->
+<div class="sheet" id="sheet" hidden><div class="sheetIn" id="sheetIn"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>// Yoga Darpan pose engine (preview + tests). Mirrors app/.../PoseLib.kt.
+const IDX = {N:0,LS:11,RS:12,LE:13,RE:14,LW:15,RW:16,LH:23,RH:24,LK:25,RK:26,LA:27,RA:28,LHE:29,RHE:30,LF:31,RF:32};
+const PARTS = ['S','E','W','H','K','A'];
+const deg = r => r * 180 / Math.PI;
+
+function sideRule(rule, j, w, h) {
+  // true = primary side is the person's LEFT
+  const ang = (a,b,c) => angJ(j[a], j[b], j[c], w, h);
+  switch (rule) {
+    case 'lowerAnkle': return j[27].y > j[28].y;
+    case 'bentKnee': return ang(23,25,27) < ang(24,26,28);
+    case 'lowerWrist': return j[15].y > j[16].y;
+    case 'visible': { const s = ids => ids.reduce((a,i)=>a+(j[i].v??1),0);
+      return s([11,13,15,23,25,27]) >= s([12,14,16,24,26,28]); }
+    default: return true;
+  }
+}
+function angJ(A,B,C,w,h){const ax=(A.x-B.x)*w,ay=(A.y-B.y)*h,cx=(C.x-B.x)*w,cy=(C.y-B.y)*h;const m=Math.hypot(ax,ay)*Math.hypot(cx,cy);
+  return m<1e-6?0:deg(Math.acos(Math.max(-1,Math.min(1,(ax*cx+ay*cy)/m))));}
+
+function resolver(j, primaryL) {
+  const mid = (a,b) => ({x:(j[a].x+j[b].x)/2, y:(j[a].y+j[b].y)/2, v:Math.min(j[a].v??1,j[b].v??1)});
+  const map = name => {
+    if (name === 'MS') return {pt: mid(11,12), ids:[11,12]};
+    if (name === 'MH') return {pt: mid(23,24), ids:[23,24]};
+    let n = name;
+    if (name[0] === 'p') n = (primaryL ? 'L' : 'R') + name.slice(1);
+    else if (name[0] === 'o') n = (primaryL ? 'R' : 'L') + name.slice(1);
+    const i = IDX[n]; return {pt: j[i], ids:[i]};
+  };
+  return map;
+}
+
+function measure(spec, R, w, h, ids) {
+  if (typeof spec === 'number') return spec;
+  const [op, ...a] = spec;
+  const P = n => { const r = R(n); ids.push(...r.ids); return r.pt; };
+  const dist = (A,B) => Math.hypot((A.x-B.x)*w, (A.y-B.y)*h);
+  const tiltH = (A,B) => deg(Math.atan2(Math.abs((B.y-A.y)*h), Math.abs((B.x-A.x)*w)));
+  switch (op) {
+    case 'ang': return angJ(P(a[0]), P(a[1]), P(a[2]), w, h);
+    case 'tiltH': return tiltH(P(a[0]), P(a[1]));
+    case 'tiltV': return 90 - tiltH(P(a[0]), P(a[1]));
+    case 'rdist': return dist(P(a[0]),P(a[1])) / Math.max(dist(P(a[2]),P(a[3])), 1);
+    case 'rdx': return Math.abs(P(a[0]).x-P(a[1]).x)*w / Math.max(dist(P(a[2]),P(a[3])), 1);
+    case 'rabove': { const A=P(a[0]), B=P(a[1]); return (B.y-A.y)*h / Math.max(dist(P(a[2]),P(a[3])), 1); }
+    case 'min': return Math.min(measure(a[0],R,w,h,ids), measure(a[1],R,w,h,ids));
+    case 'max': return Math.max(measure(a[0],R,w,h,ids), measure(a[1],R,w,h,ids));
+    case 'dev': return Math.abs(a[0] - measure(a[1],R,w,h,ids));
+  }
+  throw new Error('bad measure ' + op);
+}
+
+const credit = c => { const [lo,hi,mg] = c.r; const off = c.value<lo?lo-c.value:c.value>hi?c.value-hi:0; return Math.max(0, Math.min(1, 1-off/mg)); };
+const pass = c => c.value >= c.r[0] && c.value <= c.r[1];
+
+function visibleEnough(pose, j) {
+  const ok = i => (j[i].v ?? 1) >= 0.5;
+  if (pose.need === 'all') return [0,11,12,13,14,15,16,23,24,25,26,27,28].every(ok);
+  return [11,13,15,23,25,27].every(ok) || [12,14,16,24,26,28].every(ok);
+}
+
+function evaluate(pose, j, w, h) {
+  if (!visibleEnough(pose, j)) return {missing:true, score:0, checks:[]};
+  const primaryL = sideRule(pose.rule, j, w, h);
+  const R = resolver(j, primaryL);
+  const checks = pose.checks.map(c => { const ids = []; const value = measure(c.m, R, w, h, ids); return {...c, value, joints: ids}; });
+  const score = Math.round(checks.reduce((s,c)=>s+credit(c),0) / checks.length * 100);
+  return {missing:false, score, checks, primaryL};
+}
+
+// ---- facing (side-view poses): +1 = front of body points to +x ----
+function facing(pose, j) {
+  if (pose.facing === 'head') return Math.sign(j[0].x - (j[23].x+j[24].x)/2) || 1;
+  if (pose.facing === 'shin') { const L = sideRule('visible', j, 1, 1); return Math.sign(L ? j[25].x-j[27].x : j[26].x-j[28].x) || 1; }
+  const d = (j[31].x - j[29].x) + (j[32].x - j[30].x); return Math.sign(d) || 1; // toes
+}
+
+function templateJoints(pose) {
+  const j = Array.from({length:33}, () => ({x:0,y:0,v:0}));
+  for (const k in pose.t) { const p = pose.t[k]; if (p) j[IDX[k]] = {x:p[0]/600, y:p[1]/800, v:.95}; }
+  for (const i of [1,2,3,4,5,6,7,8,9,10]) j[i] = {...j[0]};
+  // feet, consistent with the declared facing
+  const f = pose.sideView ? pose.face : 0;
+  for (const [a,he,ft] of [[27,29,31],[28,30,32]]) { const A=j[a];
+    j[he] = {x:A.x - f*0.012, y:A.y + 0.018, v:A.v};
+    j[ft] = {x:A.x + (f ? f*0.04 : (a===27?0.012:-0.012)), y:A.y + (pose.sideView?0.012:0.032), v:A.v}; }
+  if (pose.sideView && pose.rule === 'visible') for (const s of [12,14,16,24,26,28]) j[s] = {...j[s], v:.6};
+  return j;
+}
+
+const SWAP = {11:12,12:11,13:14,14:13,15:16,16:15,23:24,24:23,25:26,26:25,27:28,28:27};
+
+// ---- Ghost: template directions, the user's own segment lengths, anchored at the user's hips ----
+function buildGhost(pose, u, w, h) {
+  if ([11,12,23,24].some(i => (u[i].v??1) < .5)) return null;
+  const t = {}; for (const k in pose.t) if (pose.t[k]) t[IDX[k]] = {x: pose.t[k][0], y: pose.t[k][1]};
+  // Try the clean pose as drawn, mirrored, left/right swapped, and both; keep the one closest to the user.
+  const variants = [t];
+  const mir = T => { const s = {}; for (const k in T) s[k] = {x: 600 - T[k].x, y: T[k].y}; return s; };
+  const swp = T => { const s = {}; for (const k in T) s[SWAP[k] ?? k] = T[k]; return s; };
+  variants.push(mir(t), swp(t), mir(swp(t)));
+  let best = null, bestErr = Infinity;
+  for (const T of variants) {
+    const g = ghostFrom(T, u, w, h);
+    let e = 0; for (const i of [0,11,12,13,14,15,16,23,24,25,26,27,28]) if ((u[i].v??1) >= .5) e += Math.hypot((g[i].x-u[i].x)*w, (g[i].y-u[i].y)*h);
+    if (e < bestErr) { bestErr = e; best = g; }
+  }
+  return best;
+}
+
+function ghostFrom(T, u, w, h) {
+  const U = i => ({x: u[i].x*w, y: u[i].y*h});
+  const len = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  const mid = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
+  const vis = i => (u[i].v ?? 1) >= .5;
+  const seg = (a,b) => vis(a)&&vis(b) ? len(U(a),U(b)) : len(U(SWAP[a]),U(SWAP[b]));
+  const go = (from, tf, tt, L) => { const d = Math.max(len(tf,tt), 1e-3); return {x: from.x + (tt.x-tf.x)/d*L, y: from.y + (tt.y-tf.y)/d*L}; };
+  const uHip = mid(U(23),U(24)), tHip = mid(T[23],T[24]), uSh = mid(U(11),U(12)), tSh = mid(T[11],T[12]);
+  const torso = Math.max(len(uSh,uHip), 1);
+  const halfHip = Math.max(len(U(23),uHip), torso*0.05), halfSh = Math.max(len(U(11),uSh), torso*0.05);
+  const gSh = go(uHip, tHip, tSh, torso), o = {};
+  const tHalfHip = len(T[23], tHip), tHalfSh = len(T[11], tSh);
+  for (const [H,K,A,S,E,W] of [[23,25,27,11,13,15],[24,26,28,12,14,16]]) {
+    o[H] = tHalfHip < 2 ? {...uHip} : go(uHip, tHip, T[H], halfHip);
+    o[K] = go(o[H], T[H], T[K], seg(H,K)); o[A] = go(o[K], T[K], T[A], seg(K,A));
+    o[S] = tHalfSh < 2 ? {...gSh} : go(gSh, tSh, T[S], halfSh);
+    o[E] = go(o[S], T[S], T[E], seg(S,E)); o[W] = go(o[E], T[E], T[W], seg(E,W));
+  }
+  o[0] = go(gSh, tSh, T[0], Math.max(vis(0) ? len(U(0),uSh) : 0, torso*0.3));
+  return Array.from({length:33}, (_,i) => { const p = o[i] || o[0]; return {x:p.x/w, y:p.y/h, v: o[i] ? 1 : 0}; });
+}
+
+function biggestGap(u, g, w, h) {
+  const ids = [13,14,15,16,25,26,27,28,11,12];
+  const torso = Math.hypot((u[11].x+u[12].x-u[23].x-u[24].x)/2*w, (u[11].y+u[12].y-u[23].y-u[24].y)/2*h);
+  let best = null, bd = 0;
+  for (const i of ids) { if ((u[i].v??1) <= .5) continue; const d = Math.hypot((u[i].x-g[i].x)*w, (u[i].y-g[i].y)*h); if (d > bd) { bd = d; best = i; } }
+  return bd > torso*.25 ? best : null;
+}
+
+// ---- Demo: drift the template out of form (bend arm and lower leg, lean torso) ----
+function demoJoints(pose, t) {
+  const j = templateJoints(pose);
+  if (t <= 0) return j;
+  const P = sideRule(pose.rule, j, 600, 800);
+  const [S,E,W,H,K,A] = P ? [11,13,15,23,25,27] : [12,14,16,24,26,28];
+  const rot = (ids, c, a) => { const cx=j[c].x*600, cy=j[c].y*800, ca=Math.cos(a), sa=Math.sin(a);
+    for (const i of ids) { const x=j[i].x*600-cx, y=j[i].y*800-cy; j[i] = {...j[i], x:(cx+x*ca-y*sa)/600, y:(cy+x*sa+y*ca)/800}; } };
+  const feet = A===27 ? [29,31] : [30,32];
+  rot([A, ...feet], K, 0.45*t);
+  rot([W], E, -0.6*t);
+  rot([E, W], S, 0.3*t);
+  const mh = {x:(j[23].x+j[24].x)/2, y:(j[23].y+j[24].y)/2};
+  const cx = mh.x*600, cy = mh.y*800, a = 0.16*t, ca=Math.cos(a), sa=Math.sin(a);
+  for (const i of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]) { const x=j[i].x*600-cx, y=j[i].y*800-cy; j[i] = {...j[i], x:(cx+x*ca-y*sa)/600, y:(cy+x*sa+y*ca)/800}; }
+  return j;
+}
+
+if (typeof module !== 'undefined') module.exports = {IDX, evaluate, buildGhost, biggestGap, demoJoints, templateJoints, facing, sideRule, credit, pass};
+</script>
+<script>const DATA=(()=>{const d={"poses":[{"id":"wuji","name":"Wuji Stance","pinyin":"Wú Jí","hi":"वूजी मुद्रा","en":"Opening stance","cat":"Stance","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"none","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Feet shoulder-width","f":"Set your feet shoulder-width apart","h":"पैर कंधों जितने खुले रखें","m":["rdist","LA","RA","LS","RS"],"r":[0.8,1.45,0.5],"u":"×"},{"n":"Shoulders level","f":"Relax and level your shoulders","h":"कंधे ढीले और बराबर रखें","m":["tiltH","LS","RS"],"r":[0,6,10],"u":"°"},{"n":"Hips level","f":"Keep the hips level","h":"कूल्हे बराबर रखें","m":["tiltH","LH","RH"],"r":[0,8,10],"u":"°"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"},{"n":"Head centred","f":"Centre your head over your body","h":"सिर शरीर के बीच में रखें","m":["rdx","N","MS","LS","RS"],"r":[0,0.22,0.3],"u":"×"},{"n":"Arms relaxed","f":"Let the arms hang softly by your sides","h":"हाथ ढीले, बगल में लटकने दें","m":["max",["ang","LH","LS","LE"],["ang","RH","RS","RE"]],"r":[0,30,25],"u":"°"}],"t":{"N":[300,120],"LS":[360,205],"RS":[240,205],"LE":[375,320],"RE":[225,320],"LW":[380,425],"RW":[220,425],"LH":[335,425],"RH":[265,425],"LK":[355,582],"RK":[245,582],"LA":[360,740],"RA":[240,740]},"cue":["Stand with feet shoulder-width apart, knees soft, arms relaxed.","पैर कंधों जितने खोलें, घुटने ढीले, हाथ आराम से।"]},{"id":"commencement","name":"Commencement","pinyin":"Qǐ Shì","hi":"आरंभ","en":"Raise the arms","cat":"Form","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"none","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Hands at shoulder height","f":"Float both hands up to shoulder height","h":"दोनों हाथ धीरे से कंधे की ऊंचाई तक उठाएँ","m":["max",["dev",0,["rabove","LW","LS","LS","RS"]],["dev",0,["rabove","RW","RS","LS","RS"]]],"r":[0,0.35,0.4],"u":"×"},{"n":"Hands shoulder-width","f":"Keep the hands shoulder-width apart","h":"हाथों में कंधों जितनी दूरी रखें","m":["rdist","LW","RW","LS","RS"],"r":[0.65,1.35,0.4],"u":"×"},{"n":"Feet shoulder-width","f":"Set your feet shoulder-width apart","h":"पैर कंधों जितने खुले रखें","m":["rdist","LA","RA","LS","RS"],"r":[0.8,1.45,0.5],"u":"×"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"},{"n":"Shoulders level","f":"Relax and level your shoulders","h":"कंधे ढीले और बराबर रखें","m":["tiltH","LS","RS"],"r":[0,6,10],"u":"°"}],"t":{"N":[300,120],"LS":[360,205],"RS":[240,205],"LE":[365,235],"RE":[235,235],"LW":[360,210],"RW":[240,210],"LH":[335,425],"RH":[265,425],"LK":[355,582],"RK":[245,582],"LA":[360,740],"RA":[240,740]},"cue":["Breathe in and float the arms up to shoulder height.","श्वास लेते हुए हाथ कंधे की ऊंचाई तक उठाएँ।"]},{"id":"horse_mane","name":"Part the Wild Horse's Mane","pinyin":"Yě Mǎ Fēn Zōng","hi":"जंगली घोड़े का अयाल","en":"Upper hand at eye level","cat":"Form","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"bentKnee","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Front knee bent","f":"Bend the front knee — about two-thirds of your weight on it","h":"आगे का घुटना मोड़ें — वज़न आगे के पैर पर","m":["ang","pH","pK","pA"],"r":[112,162,25],"u":"°"},{"n":"Back leg long","f":"Lengthen the back leg","h":"पीछे का पैर लंबा रखें","m":["ang","oH","oK","oA"],"r":[155,180,20],"u":"°"},{"n":"Wide stance","f":"Step out wider","h":"पैर और चौड़ा रखें","m":["rdist","LA","RA","LS","RS"],"r":[2,4,0.7],"u":"×"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"},{"n":"Upper hand at eye level","f":"Raise the front hand to eye level","h":"आगे वाला हाथ आँखों की ऊंचाई तक लाएँ","m":["dev",0,["rabove","pW","N","LS","RS"]],"r":[0,0.5,0.5],"u":"×"},{"n":"Lower hand by the hip","f":"Lower the other hand beside the hip","h":"दूसरा हाथ कूल्हे के पास नीचे रखें","m":["dev",0,["rabove","oW","oH","LS","RS"]],"r":[0,0.55,0.5],"u":"×"}],"t":{"N":[300,140],"LS":[355,220],"RS":[245,220],"LE":[430,190],"LW":[480,140],"RE":[220,330],"RW":[230,435],"LH":[330,440],"RH":[270,440],"LK":[430,560],"LA":[450,740],"RK":[200,585],"RA":[130,735]},"cue":["Step out, front hand rises to eye level, the other hand presses down by the hip.","बाहर कदम रखें, आगे वाला हाथ आँखों तक उठे, दूसरा कूल्हे के पास नीचे।"]},{"id":"cloud_hands","name":"Cloud Hands","pinyin":"Yún Shǒu","hi":"बादल हाथ","en":"Hands pass like clouds","cat":"Form","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"lowerWrist","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Horse stance","f":"Feet a little wider than the shoulders","h":"पैर कंधों से थोड़ा ज़्यादा खोलें","m":["rdist","LA","RA","LS","RS"],"r":[1.25,2.4,0.5],"u":"×"},{"n":"Upper hand at face","f":"Upper hand passes in front of the face","h":"ऊपर वाला हाथ चेहरे के सामने से गुज़रे","m":["dev",0,["rabove","oW","N","LS","RS"]],"r":[0,0.55,0.5],"u":"×"},{"n":"Lower hand at waist","f":"Lower hand floats at waist height","h":"नीचे वाला हाथ कमर की ऊंचाई पर रहे","m":["dev",0,["rabove","pW","MH","LS","RS"]],"r":[0,0.6,0.5],"u":"×"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"},{"n":"Shoulders level","f":"Relax and level your shoulders","h":"कंधे ढीले और बराबर रखें","m":["tiltH","LS","RS"],"r":[0,6,10],"u":"°"},{"n":"Hips level","f":"Keep the hips level","h":"कूल्हे बराबर रखें","m":["tiltH","LH","RH"],"r":[0,8,10],"u":"°"}],"t":{"N":[300,138],"LS":[355,215],"RS":[245,215],"LE":[380,250],"LW":[330,150],"RE":[230,330],"RW":[270,420],"LH":[335,428],"RH":[265,428],"LK":[380,582],"RK":[220,582],"LA":[390,740],"RA":[210,740]},"cue":["Turn from the waist, one hand passes the face, the other floats at the waist.","कमर से घूमें, एक हाथ चेहरे के सामने, दूसरा कमर पर तैरता हुआ।"]},{"id":"single_whip","name":"Single Whip","pinyin":"Dān Biān","hi":"एकल चाबुक","en":"Arms open to both sides","cat":"Form","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"bentKnee","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Front knee bent","f":"Bend the front knee — about two-thirds of your weight on it","h":"आगे का घुटना मोड़ें — वज़न आगे के पैर पर","m":["ang","pH","pK","pA"],"r":[112,162,25],"u":"°"},{"n":"Back leg long","f":"Lengthen the back leg","h":"पीछे का पैर लंबा रखें","m":["ang","oH","oK","oA"],"r":[155,180,20],"u":"°"},{"n":"Wide stance","f":"Step out wider","h":"पैर और चौड़ा रखें","m":["rdist","LA","RA","LS","RS"],"r":[2,4,0.7],"u":"×"},{"n":"Arms at shoulder height","f":"Open both arms to shoulder height","h":"दोनों हाथ कंधे की ऊंचाई तक खोलें","m":["max",["dev",90,["ang","LH","LS","LW"]],["dev",90,["ang","RH","RS","RW"]]],"r":[0,15,20],"u":"°"},{"n":"Arms long","f":"Extend both arms, elbows soft","h":"दोनों हाथ फैलाएँ, कोहनी हल्की ढीली","m":["min",["ang","LS","LE","LW"],["ang","RS","RE","RW"]],"r":[145,180,25],"u":"°"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"}],"t":{"N":[300,140],"LS":[355,220],"RS":[245,220],"LE":[450,225],"LW":[545,230],"RE":[150,225],"RW":[55,235],"LH":[330,440],"RH":[270,440],"LK":[430,560],"LA":[450,740],"RK":[200,585],"RA":[130,735]},"cue":["Step out and open both arms, the back hand forms a hook.","बाहर कदम रखें, दोनों हाथ खोलें, पीछे का हाथ हुक बनाए।"]},{"id":"golden_rooster","name":"Golden Rooster Stands on One Leg","pinyin":"Jīn Jī Dú Lì","hi":"स्वर्ण मुर्गा एक पैर पर","en":"Knee and hand rise together","cat":"Balance","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"lowerAnkle","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Standing leg steady","f":"Keep the standing leg long and steady","h":"खड़ा पैर लंबा और स्थिर रखें","m":["ang","pH","pK","pA"],"r":[158,180,20],"u":"°"},{"n":"Knee lifted","f":"Lift the knee towards hip height","h":"घुटना कूल्हे की ऊंचाई की ओर उठाएँ","m":["rabove","oK","oH","pH","pK"],"r":[-0.3,1.5,0.35],"u":"×"},{"n":"Hand rises with the knee","f":"Raise the hand on the lifted-knee side","h":"उठे घुटने की तरफ़ का हाथ ऊपर उठाएँ","m":["rabove","oW","oS","LS","RS"],"r":[0.2,2,0.3],"u":"×"},{"n":"Other hand presses down","f":"Press the other hand down by the hip","h":"दूसरा हाथ कूल्हे के पास नीचे दबाएँ","m":["dev",0,["rabove","pW","pH","LS","RS"]],"r":[0,0.55,0.5],"u":"×"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"},{"n":"Hips level","f":"Keep the hips level","h":"कूल्हे बराबर रखें","m":["tiltH","LH","RH"],"r":[0,8,10],"u":"°"}],"t":{"N":[300,130],"LS":[355,215],"RS":[245,215],"LE":[360,300],"LW":[350,150],"RE":[235,330],"RW":[240,430],"LH":[330,420],"RH":[270,425],"LK":[340,440],"LA":[345,560],"RK":[268,585],"RA":[266,745]},"cue":["Rise on one leg, knee and hand lift together, the other hand presses down.","एक पैर पर उठें, घुटना और हाथ साथ ऊपर, दूसरा हाथ नीचे दबाएँ।"]},{"id":"heel_kick","name":"Kick with the Heel","pinyin":"Dēng Jiǎo","hi":"एड़ी से किक","en":"Slow kick, arms open","cat":"Balance","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"lowerAnkle","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Standing leg steady","f":"Keep the standing leg long and steady","h":"खड़ा पैर लंबा और स्थिर रखें","m":["ang","pH","pK","pA"],"r":[158,180,20],"u":"°"},{"n":"Kicking leg long","f":"Extend the kicking leg slowly","h":"किक वाला पैर धीरे से सीधा करें","m":["ang","oH","oK","oA"],"r":[148,180,25],"u":"°"},{"n":"Foot raised","f":"Raise the heel to knee height or higher","h":"एड़ी घुटने की ऊंचाई या ऊपर उठाएँ","m":["rabove","oA","pK","pH","pK"],"r":[0,3,0.4],"u":"×"},{"n":"Arms open wide","f":"Open both arms wide at shoulder height","h":"दोनों हाथ कंधे की ऊंचाई पर चौड़े खोलें","m":["max",["dev",90,["ang","LH","LS","LW"]],["dev",90,["ang","RH","RS","RW"]]],"r":[0,22,20],"u":"°"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"}],"t":{"N":[300,130],"LS":[355,215],"RS":[245,215],"LE":[450,215],"LW":[560,215],"RE":[150,215],"RW":[40,215],"LH":[330,420],"RH":[270,425],"LK":[445,470],"LA":[560,520],"RK":[268,585],"RA":[266,745]},"cue":["Balance, open the arms, slowly press the heel out.","संतुलन रखें, हाथ खोलें, एड़ी धीरे से बाहर धकेलें।"]},{"id":"zhan_zhuang","name":"Zhan Zhuang — Hug the Tree","pinyin":"Zhàn Zhuāng","hi":"ज़ान ज़ुआंग — पेड़ को गले लगाना","en":"Standing post","cat":"Stance","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"none","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Feet shoulder-width","f":"Set your feet shoulder-width apart","h":"पैर कंधों जितने खुले रखें","m":["rdist","LA","RA","LS","RS"],"r":[0.8,1.45,0.5],"u":"×"},{"n":"Hands at chest height","f":"Hold the arms in a circle at chest height","h":"हाथ गोल घेरे में छाती की ऊंचाई पर रखें","m":["max",["dev",0.45,["rabove","LS","LW","LS","RS"]],["dev",0.45,["rabove","RS","RW","LS","RS"]]],"r":[0,0.35,0.4],"u":"×"},{"n":"Hands apart","f":"Keep a ball's width between the hands","h":"हाथों के बीच गेंद जितनी जगह रखें","m":["rdist","LW","RW","LS","RS"],"r":[0.45,1.2,0.4],"u":"×"},{"n":"Elbows rounded out","f":"Round the elbows out, as if hugging a tree","h":"कोहनियाँ बाहर गोल करें, जैसे पेड़ को गले लगा रहे हों","m":["min",["rdx","LE","LW","LS","RS"],["rdx","RE","RW","LS","RS"]],"r":[0.22,1.3,0.25],"u":"×"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"},{"n":"Shoulders level","f":"Relax and level your shoulders","h":"कंधे ढीले और बराबर रखें","m":["tiltH","LS","RS"],"r":[0,6,10],"u":"°"},{"n":"Head centred","f":"Centre your head over your body","h":"सिर शरीर के बीच में रखें","m":["rdx","N","MS","LS","RS"],"r":[0,0.22,0.3],"u":"×"}],"t":{"N":[300,130],"LS":[360,210],"RS":[240,210],"LE":[405,285],"RE":[195,285],"LW":[345,265],"RW":[255,265],"LH":[335,430],"RH":[265,430],"LK":[357,585],"RK":[243,585],"LA":[360,740],"RA":[240,740]},"cue":["Sink a little, arms round as if hugging a tree. Breathe softly and stay still.","थोड़ा नीचे बैठें, हाथ गोल जैसे पेड़ को गले लगा रहे हों। धीरे साँस लें, स्थिर रहें।"]},{"id":"closing","name":"Closing","pinyin":"Shōu Shì","hi":"समापन","en":"Hands rest at the dantian","cat":"Form","view":"Face the camera","viewHi":"कैमरे की ओर मुँह करें","rule":"none","sideView":false,"face":1,"facing":"toes","need":"all","checks":[{"n":"Hands at the dantian","f":"Bring the hands to rest in front of the lower belly","h":"हाथ नाभि के नीचे पेट के सामने लाएँ","m":["max",["dev",0,["rabove","LW","LH","LS","RS"]],["dev",0,["rabove","RW","RH","LS","RS"]]],"r":[0,0.4,0.4],"u":"×"},{"n":"Hands together","f":"Bring the hands close together","h":"दोनों हाथ पास लाएँ","m":["rdist","LW","RW","LS","RS"],"r":[0,0.7,0.5],"u":"×"},{"n":"Feet shoulder-width","f":"Set your feet shoulder-width apart","h":"पैर कंधों जितने खुले रखें","m":["rdist","LA","RA","LS","RS"],"r":[0.8,1.45,0.5],"u":"×"},{"n":"Body upright","f":"Keep the spine upright, crown lifted","h":"रीढ़ सीधी रखें, सिर ऊपर की ओर","m":["tiltV","MS","MH"],"r":[0,7,10],"u":"°"},{"n":"Shoulders level","f":"Relax and level your shoulders","h":"कंधे ढीले और बराबर रखें","m":["tiltH","LS","RS"],"r":[0,6,10],"u":"°"}],"t":{"N":[300,120],"LS":[360,205],"RS":[240,205],"LE":[375,330],"RE":[225,330],"LW":[325,410],"RW":[275,410],"LH":[335,430],"RH":[265,430],"LK":[355,585],"RK":[245,585],"LA":[360,740],"RA":[240,740]},"cue":["Breathe out, lower the hands to the dantian, and be still.","श्वास छोड़ें, हाथ दान्तियन पर लाएँ, और शांत हो जाएँ।"]},{"id":"brush_knee","name":"Brush Knee","pinyin":"Lōu Xī Ào Bù","hi":"घुटना बुहारना","en":"Push forward, brush past the knee","cat":"Side","view":"Stand sideways to the camera","viewHi":"कैमरे की ओर बगल से खड़े हों","rule":"bentKnee","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Front knee bent","f":"Bend the front knee — about two-thirds of your weight on it","h":"आगे का घुटना मोड़ें — वज़न आगे के पैर पर","m":["ang","pH","pK","pA"],"r":[112,162,25],"u":"°"},{"n":"Back leg long","f":"Lengthen the back leg","h":"पीछे का पैर लंबा रखें","m":["ang","oH","oK","oA"],"r":[155,180,20],"u":"°"},{"n":"Long stance","f":"Step a little further forward","h":"थोड़ा और आगे कदम रखें","m":["rdist","pA","oA","pK","pA"],"r":[1.15,3,0.4],"u":"×"},{"n":"Body upright","f":"Keep the spine upright, don't lean","h":"रीढ़ सीधी रखें, झुकें नहीं","m":["tiltV","pS","pH"],"r":[0,10,12],"u":"°"},{"n":"Push at shoulder height","f":"Push the hand forward at shoulder height","h":"हाथ कंधे की ऊंचाई पर आगे धकेलें","m":["dev",0,["rabove","oW","oS","pS","pH"]],"r":[0,0.25,0.25],"u":"×"},{"n":"Hand brushes the knee","f":"Brush the other hand down past the knee","h":"दूसरा हाथ घुटने के पास से नीचे बुहारें","m":["dev",0,["rabove","pW","pK","pH","pK"]],"r":[0,0.6,0.5],"u":"×"}],"t":{"N":[330,155],"LS":[310,230],"LE":[335,370],"LW":[375,490],"LH":[300,450],"LK":[410,520],"LA":[430,740],"RS":[313,228],"RE":[390,245],"RW":[465,240],"RH":[302,452],"RK":[200,590],"RA":[110,735]},"cue":["Step forward, one hand brushes past the knee, the other pushes forward.","आगे कदम, एक हाथ घुटने के पास से बुहारे, दूसरा आगे धकेले।"]},{"id":"repulse_monkey","name":"Repulse Monkey","pinyin":"Dào Juǎn Gōng","hi":"बंदर को पीछे हटाना","en":"Step back, push forward","cat":"Side","view":"Stand sideways to the camera","viewHi":"कैमरे की ओर बगल से खड़े हों","rule":"bentKnee","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Weight on the back leg","f":"Sit your weight back over the back foot","h":"वज़न पीछे वाले पैर पर रखें","m":["rdx","pH","pA","pH","pK"],"r":[0,0.35,0.3],"u":"×"},{"n":"Back knee bent","f":"Bend the back knee to hold the weight","h":"पीछे का घुटना मोड़कर वज़न संभालें","m":["ang","pH","pK","pA"],"r":[112,165,25],"u":"°"},{"n":"Front leg light","f":"Rest the front leg lightly, almost straight","h":"आगे का पैर हल्का, लगभग सीधा रखें","m":["ang","oH","oK","oA"],"r":[150,180,25],"u":"°"},{"n":"Body upright","f":"Keep the spine upright, don't lean","h":"रीढ़ सीधी रखें, झुकें नहीं","m":["tiltV","pS","pH"],"r":[0,10,12],"u":"°"},{"n":"Push at shoulder height","f":"Push the front hand forward at shoulder height","h":"आगे वाला हाथ कंधे की ऊंचाई पर धकेलें","m":["dev",0,["rabove","oW","oS","pS","pH"]],"r":[0,0.25,0.25],"u":"×"},{"n":"Other hand at the hip","f":"Draw the other hand back to the hip","h":"दूसरा हाथ पीछे कूल्हे तक लाएँ","m":["dev",0,["rabove","pW","pH","pS","pH"]],"r":[0,0.3,0.3],"u":"×"}],"t":{"N":[310,175],"LS":[290,250],"LE":[260,360],"LW":[310,455],"LH":[280,470],"LK":[330,610],"LA":[260,740],"RS":[293,248],"RE":[370,265],"RW":[445,260],"RH":[282,472],"RK":[390,600],"RA":[470,735]},"cue":["Step back and sit into the back leg, push one hand forward, draw the other to the hip.","पीछे कदम, पीछे के पैर पर बैठें, एक हाथ आगे, दूसरा कूल्हे पर।"]},{"id":"push","name":"Grasp the Bird's Tail — Push","pinyin":"Lǎn Què Wěi · Àn","hi":"पक्षी की पूँछ — धकेलना","en":"Both hands push forward","cat":"Side","view":"Stand sideways to the camera","viewHi":"कैमरे की ओर बगल से खड़े हों","rule":"bentKnee","sideView":true,"face":1,"facing":"toes","need":"oneSide","checks":[{"n":"Front knee bent","f":"Bend the front knee — about two-thirds of your weight on it","h":"आगे का घुटना मोड़ें — वज़न आगे के पैर पर","m":["ang","pH","pK","pA"],"r":[112,162,25],"u":"°"},{"n":"Back leg long","f":"Lengthen the back leg","h":"पीछे का पैर लंबा रखें","m":["ang","oH","oK","oA"],"r":[155,180,20],"u":"°"},{"n":"Long stance","f":"Step a little further forward","h":"थोड़ा और आगे कदम रखें","m":["rdist","pA","oA","pK","pA"],"r":[1.15,3,0.4],"u":"×"},{"n":"Body upright","f":"Keep the spine upright as you push","h":"धकेलते समय रीढ़ सीधी रखें","m":["tiltV","pS","pH"],"r":[0,12,12],"u":"°"},{"n":"Hands at chest height","f":"Push with both hands at chest height","h":"दोनों हाथों से छाती की ऊंचाई पर धकेलें","m":["dev",0.2,["rabove","pS","pW","pS","pH"]],"r":[0,0.2,0.25],"u":"×"},{"n":"Elbows soft","f":"Keep the elbows softly bent","h":"कोहनियाँ हल्की मुड़ी रखें","m":["ang","pS","pE","pW"],"r":[115,175,25],"u":"°"}],"t":{"N":[330,155],"LS":[310,230],"LE":[390,300],"LW":[465,285],"LH":[300,450],"LK":[410,520],"LA":[430,740],"RS":[313,228],"RE":[393,298],"RW":[468,283],"RH":[302,452],"RK":[200,590],"RA":[110,735]},"cue":["Shift forward, push with both hands at chest height.","वज़न आगे, दोनों हाथ छाती की ऊंचाई पर आगे धकेलें।"]}],"surya":[["wuji","Wuji Stance","Breathe naturally","सहज श्वास"],["commencement","Commencement","Inhale","श्वास लें"],["horse_mane","Wild Horse's Mane — left","Exhale","श्वास छोड़ें"],["horse_mane","Wild Horse's Mane — right","Exhale","श्वास छोड़ें"],["cloud_hands","Cloud Hands — left","Inhale","श्वास लें"],["cloud_hands","Cloud Hands — right","Exhale","श्वास छोड़ें"],["single_whip","Single Whip","Exhale","श्वास छोड़ें"],["golden_rooster","Golden Rooster","Inhale","श्वास लें"],["heel_kick","Kick with the Heel","Exhale","श्वास छोड़ें"],["brush_knee","Brush Knee","Exhale","श्वास छोड़ें"],["repulse_monkey","Repulse Monkey","Inhale","श्वास लें"],["push","Push","Exhale","श्वास छोड़ें"],["closing","Closing","Exhale","श्वास छोड़ें"]],"breath":{"exercises":[{"id":"dantian","name":"Dantian Breathing","hi":"दान्तियन श्वास","en":"Belly breathing","type":"cycle","how":"Stand or sit tall, hands on the lower belly. Let the belly fill as you breathe in, and soften as you breathe out.","howHi":"सीधे खड़े या बैठें, हाथ नाभि के नीचे। श्वास लेते समय पेट भरने दें, छोड़ते समय ढीला।","caution":["Breathe gently through the nose, never strain. Stop if you feel dizzy.","नाक से धीरे श्वास लें, ज़ोर न लगाएँ। चक्कर आए तो रुकें।"],"cycle":[{"k":"in","s":4,"en":"Breathe into the belly","hi":"पेट में श्वास भरें"},{"k":"out","s":6,"en":"Soften and breathe out","hi":"ढीला छोड़ें, श्वास बाहर"}]},{"id":"lift_sky","name":"Lifting the Sky","hi":"आकाश उठाना","en":"Qigong arm-raising breath","type":"cycle","how":"Stand with feet shoulder-width. Raise the arms slowly overhead as you breathe in; lower them as you breathe out.","howHi":"पैर कंधों जितने खोलें। श्वास लेते हुए हाथ धीरे ऊपर उठाएँ, छोड़ते हुए नीचे लाएँ।","caution":["Breathe gently through the nose, never strain. Stop if you feel dizzy.","नाक से धीरे श्वास लें, ज़ोर न लगाएँ। चक्कर आए तो रुकें।"],"cycle":[{"k":"in","s":5,"en":"Breathe in, raise the arms","hi":"श्वास लें, हाथ ऊपर उठाएँ"},{"k":"out","s":5,"en":"Breathe out, lower the arms","hi":"श्वास छोड़ें, हाथ नीचे लाएँ"}]},{"id":"calm","name":"Calm Long Exhale","hi":"शांत लंबी श्वास","en":"Settling breath","type":"cycle","how":"Sit or stand comfortably. Breathe in for four, out slowly for eight.","howHi":"आराम से बैठें या खड़े हों। चार तक श्वास लें, आठ तक धीरे छोड़ें।","caution":["Breathe gently through the nose, never strain. Stop if you feel dizzy.","नाक से धीरे श्वास लें, ज़ोर न लगाएँ। चक्कर आए तो रुकें।"],"cycle":[{"k":"in","s":4,"en":"Breathe in","hi":"श्वास लें"},{"k":"out","s":8,"en":"Breathe out slowly","hi":"धीरे-धीरे छोड़ें"}]}]}};return {poses:{poses:d.poses,surya:d.surya},breath:d.breath};})();</script>
+<script>// ===== TaiChiPro core: settings, language, voice, storage, routing, history =====
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const POSES = DATA.poses.poses, SURYA = DATA.poses.surya, BYID = Object.fromEntries(POSES.map(p => [p.id, p]));
+
+// ---- settings (remembered on this device) ----
+const S = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('taichipro.settings') || '{}'); } catch (e) {}
+  return Object.assign({hindi: true, voice: true, music: false, ghost: true, checks: false, cat: 'Form', pose: 'wuji', suryaRounds: 1, suryaPace: 'normal',
+    breathEx: 'dantian', breathMin: 5, breathRounds: 3, zzMin: 3, camId: ''}, s); })();
+const saveS = () => { try { localStorage.setItem('taichipro.settings', JSON.stringify(S)); } catch (e) {} };
+const H = () => S.hindi;
+// Opened inside a sandboxed file preview (not a real browser tab)? Camera, mic and downloads are blocked there.
+// Also true when opened as a local file (file:// or content:// from WhatsApp/Files): browsers never give the camera there.
+const SANDBOXED = (() => { try {
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  return window.self !== window.top || location.origin === 'null' || !(location.protocol === 'https:' || (location.protocol === 'http:' && local));
+} catch (e) { return true; } })();
+const T = (hi, en) => S.hindi ? hi : en;
+
+function paintText() {
+  document.documentElement.lang = S.hindi ? 'hi' : 'en';
+  document.querySelectorAll('[data-t]').forEach(el => { const [a, b] = el.dataset.t.split('|'); el.textContent = S.hindi ? a : b; });
+  $('hLang').textContent = S.hindi ? 'हिंदी' : 'EN';
+  for (const id of ['hVoice', 'aVoice']) { const b = $(id); b.textContent = S.voice ? '🔊' : '🔇'; b.classList.toggle('on', S.voice); }
+  for (const id of ['hMusic', 'aMusic']) $(id).classList.toggle('on', S.music);
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2200); }
+
+// ---- voice ----
+const synth = window.speechSynthesis;
+let voices = []; const loadVoices = () => { try { voices = synth ? synth.getVoices() : []; } catch (e) {} }; loadVoices();
+if (synth) synth.onvoiceschanged = loadVoices;
+const hasHindiVoice = () => voices.some(v => /^hi/i.test(v.lang));
+function speak(en, hi, force) {
+  if ((!S.voice && !force) || !synth) return;
+  const useHi = S.hindi && hasHindiVoice();
+  const u = new SpeechSynthesisUtterance(useHi ? hi : en);
+  u.lang = useHi ? 'hi-IN' : 'en-IN'; const v = voices.find(v => v.lang.replace('_', '-').toLowerCase().startsWith(useHi ? 'hi' : 'en-in')) || voices.find(v => v.lang.startsWith(useHi ? 'hi' : 'en'));
+  if (v) u.voice = v; u.rate = .95;
+  try { synth.cancel(); synth.speak(u); } catch (e) {}
+}
+const hush = () => { try { synth && synth.cancel(); } catch (e) {} };
+
+// ---- keep the screen on during practice ----
+let wake = null;
+async function keepAwake(on) {
+  try { if (on && 'wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); }
+        if (!on && wake) { await wake.release(); wake = null; } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && current !== 'home' && current !== 'history') keepAwake(true); });
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+// ---- sessions ----
+const KEY = 'taichipro.sessions.v1';
+const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+const storeAll = a => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { toast(T('सेव नहीं हो सका — जगह भर गई?', 'Could not save — storage full?')); } };
+let sess = null;
+const newSess = () => ({start: Date.now(), poses: {}, forms: 0, breath: {}, zz: 0});
+sess = newSess();
+const hasData = s => Object.values(s.poses).some(p => p.sec >= 3) || s.forms || Object.keys(s.breath).length || s.zz >= 10;
+function saveSess(quiet) {
+  if (!hasData(sess)) return false;
+  for (const k of Object.keys(sess.poses)) if (sess.poses[k].sec < 3) delete sess.poses[k];
+  sess.end = Date.now(); storeAll([...loadAll(), sess]); sess = newSess();
+  if (!quiet) toast(T('सत्र सेव हुआ', 'Session saved')); return true;
+}
+const practiceSec = s => Object.values(s.poses || {}).reduce((a, p) => a + (p.sec || 0), 0) + Object.values(s.breath || {}).reduce((a, v) => a + v, 0);
+const dayKey = t => new Date(t).toDateString();
+function streak(all) { const days = new Set(all.map(s => dayKey(s.start))); const d = new Date(); if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  let n = 0; while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); } return n; }
+
+// ---- routing ----
+let current = 'home';
+const leaveHooks = {};
+function go(name) {
+  if (leaveHooks[current]) leaveHooks[current]();
+  if (name === 'home' || name === 'history') { saveSess(); keepAwake(false); }
+  document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
+  const id = name === 'surya' || name === 'zhan' ? 'asana' : name;
+  $('s-' + id).classList.add('on'); current = name; window.scrollTo(0, 0);
+  if (name === 'home') renderHome();
+  if (name === 'history') renderHistory();
+  if (name === 'asana' || name === 'surya' || name === 'zhan') { keepAwake(true); Asana.open(name); }
+  if (name === 'breath') { keepAwake(true); Breath.open(); }
+  try { history.replaceState(null, '', name === 'home' ? location.pathname + location.search : '#' + name); } catch (e) {}   // not allowed inside some file previews
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.closest('#tilesNoop')) go(b.dataset.go); });
+window.addEventListener('popstate', () => go('home'));
+
+// ---- home ----
+function renderHome() {
+  const all = loadAll(), today = dayKey(Date.now()), h = new Date().getHours();
+  $('greet').textContent = T(h < 12 && h >= 4 ? '🙏 सुप्रभात' : h < 17 ? '🙏 नमस्ते' : '🙏 शुभ संध्या', h < 12 && h >= 4 ? '🙏 Good morning' : h < 17 ? '🙏 Namaste' : '🙏 Good evening');
+  $('hMin').textContent = Math.round(all.filter(s => dayKey(s.start) === today).reduce((a, s) => a + practiceSec(s), 0) / 60);
+  const n = streak(all); $('hStreak').textContent = (n ? '🔥 ' : '') + n;
+  const secure = window.isSecureContext && !SANDBOXED;
+  $('secureNote').hidden = secure;
+  $('secureNote').textContent = SANDBOXED ? T('⚠ यह फ़ाइल (WhatsApp/फ़ाइल-प्रीव्यू) के रूप में खुली है — यहाँ ब्राउज़र कैमरा और माइक नहीं देता। Chrome में https लिंक (जैसे GitHub Pages) से खोलें। श्वास अभ्यास और इतिहास यहाँ भी चलते हैं।', '⚠ This is open as a file (WhatsApp / file preview) — browsers never allow the camera or mic there. Open it in Chrome from an https link (e.g. GitHub Pages). Breathing and history still work here.') : T('⚠ कैमरा और माइक केवल https पते (जैसे GitHub Pages) या localhost पर चलते हैं।', '⚠ Camera and mic only work from an https address (e.g. GitHub Pages) or localhost.');
+  paintText();
+}
+$('hLang').onclick = () => { S.hindi = !S.hindi; saveS(); paintText(); renderHome(); };
+$('hVoice').onclick = () => { S.voice = !S.voice; saveS(); paintText(); if (S.voice) speak('Voice on', 'आवाज़ चालू'); else hush(); };
+$('hMusic').onclick = () => { S.music = !S.music; saveS(); Music.set(S.music); paintText(); };
+
+// ---- history ----
+let pendingDel = 0, chartPose = null;
+function renderHistory() {
+  paintText();
+  const all = loadAll().sort((a, b) => b.start - a.start), h = H();
+  const mins = all.reduce((a, s) => a + practiceSec(s), 0) / 60, zz = all.reduce((a, s) => a + (s.zz || 0), 0) / 60;
+  const forms = all.reduce((a, s) => a + (s.forms || 0), 0), days = new Set(all.map(s => dayKey(s.start))).size;
+  $('totals').innerHTML = [[Math.round(mins), T('मिनट', 'min')], [days, T('दिन', 'days')], ['🔥 ' + streak(all), T('लगातार', 'streak')], [forms, T('☯ फ़ॉर्म', '☯ forms')], [Math.round(zz), T('🌳 मिनट', '🌳 min')]]
+    .map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('');
+  const posed = POSES.filter(p => all.some(s => s.poses && s.poses[p.name]));
+  if (!chartPose || !posed.some(p => p.name === chartPose)) chartPose = posed[0] && posed[0].name;
+  if (posed.length) {
+    const pts = all.slice().reverse().map(s => s.poses[chartPose] && s.poses[chartPose].best).filter(v => v != null).slice(-20);
+    $('chartBox').innerHTML = `<div class="row">${posed.map(p => `<button class="chip ${p.name === chartPose ? 'on' : ''}" data-cp="${esc(p.name)}">${esc(h ? p.hi : p.en)}</button>`).join('')}</div>
+      <div class="card"><div class="meta">${T('हर सत्र का सर्वश्रेष्ठ स्कोर · ', 'Best score per session · ')}${esc(chartPose)}</div><div class="fig"><svg id="chart"></svg></div></div>`;
+    const sv = $('chart'), W = sv.clientWidth || 320, Hh = 170, y = v => Hh - 14 - (Hh - 28) * v / 100, x = i => pts.length === 1 ? W / 2 : 16 + i * (W - 32) / (pts.length - 1);
+    sv.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    sv.innerHTML = [60, 80, 100].map(v => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" stroke-opacity=".15"/><text x="${W - 4}" y="${y(v) - 4}" text-anchor="end" font-size="11" fill="#b4b7d6">${v}</text>`).join('') +
+      `<polyline fill="none" stroke="#5fd3b2" stroke-width="3" stroke-linejoin="round" points="${pts.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>` + pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="#5fd3b2"/>`).join('');
+  } else $('chartBox').innerHTML = '';
+  const fmt = t => new Date(t).toLocaleString(h ? 'hi-IN' : 'en-IN', {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
+  $('hist').innerHTML = all.length ? all.map(s => {
+    const ps = Object.values(s.poses || {});
+    const lines = [];
+    const asec = ps.reduce((a, p) => a + p.sec, 0);
+    if (s.forms) lines.push(`<div class="accent">☯ ${T(`निर्देशित फ़ॉर्म ×${s.forms}`, `Guided form ×${s.forms}`)}${s.formFlow ? ' · ' + T('प्रवाह ', 'flow ') + s.formFlow : ''}</div>`);
+    if (asec >= 6) lines.push(`<div class="meta">${T('अभ्यास', 'Practice')} ${(asec / 60).toFixed(1)} ${T('मिनट', 'min')}</div>`);
+    if (s.zz >= 10) lines.push(`<div style="color:#b5d67a">🌳 ${T('ज़ान ज़ुआंग', 'Zhan Zhuang')} · ${(s.zz / 60).toFixed(1)} ${T('मिनट', 'min')}${s.zzStill ? ' · ' + T('स्थिरता ', 'stillness ') + s.zzStill : ''}</div>`);
+    for (const [k, v] of Object.entries(s.breath || {})) lines.push(`<div style="color:var(--air)">🌬 ${esc(k)} · ${(v / 60).toFixed(1)} ${T('मिनट', 'min')}</div>`);
+    for (const p of ps) lines.push(`<div class="l"><span>${esc(p.pose)}</span><span class="accent">${T('सर्वश्रेष्ठ', 'best')} ${p.best}${p.flowN ? ' · ' + T('प्रवाह', 'flow') + ' ' + Math.round(p.flowSum / p.flowN) : ''}</span></div>${mainFix(p) ? `<div class="wk">${T('सुधारें: ', 'Work on: ')}${esc(h ? mainFixHi(p) : mainFix(p))}</div>` : ''}`);
+    const del = pendingDel === s.start;
+    return `<div class="card sess"><b>${esc(fmt(s.start))}</b>${lines.join('')}
+      <div class="row"><button class="pill on" data-rep="${s.start}">📄 ${T('रिपोर्ट', 'Report')}</button><button class="pill" data-del="${s.start}" style="${del ? 'background:#c0392b' : ''}">${del ? T('पक्का हटाएँ?', 'Really delete?') : T('हटाएँ', 'Delete')}</button></div></div>`;
+  }).join('') : `<p class="meta">${T('अभी कोई सत्र नहीं। कोई भी अभ्यास करें — वह अपने आप सेव होगा।', 'No sessions yet. Practise anything — it saves itself.')}</p>`;
+}
+const rate = (p, k) => p.checks[k][1] ? p.checks[k][0] / p.checks[k][1] : 0;
+const worst = p => Object.keys(p.checks || {}).sort((a, b) => rate(p, a) - rate(p, b))[0];
+const mainFix = p => { const k = worst(p); return k && rate(p, k) < .8 ? p.fixes[k] : null; };
+const mainFixHi = p => { const k = worst(p); return k && rate(p, k) < .8 ? (p.fixesHi || {})[k] || p.fixes[k] : null; };
+const strong = p => Object.keys(p.checks || {}).sort((a, b) => rate(p, b) - rate(p, a)).slice(0, 2).filter(k => rate(p, k) >= .6);
+$('s-history').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.cp) { chartPose = b.dataset.cp; renderHistory(); }
+  if (b.dataset.del) { const t = +b.dataset.del; if (pendingDel === t) { storeAll(loadAll().filter(s => s.start !== t)); pendingDel = 0; $('report').innerHTML = ''; } else pendingDel = t; renderHistory(); }
+  if (b.dataset.rep) { const s = loadAll().find(x => x.start === +b.dataset.rep); if (s) report(s); }
+  if (b.id === 'printBtn') window.print();
+});
+function report(s) {
+  const ps = Object.values(s.poses || {}), avg = ps.length ? Math.round(ps.reduce((a, p) => a + p.best, 0) / ps.length) : 0;
+  const extra = [s.forms ? `Guided form ×${s.forms}${s.formFlow ? ' · flow ' + s.formFlow : ''}` : '', s.zz >= 10 ? `Zhan Zhuang ${(s.zz / 60).toFixed(1)} min${s.zzStill ? ' · stillness ' + s.zzStill : ''}` : '',
+    ...Object.entries(s.breath || {}).map(([k, v]) => `Qigong breathing: ${k} ${(v / 60).toFixed(1)} min`)].filter(Boolean);
+  $('report').innerHTML = `<div class="rep"><div class="hd"><div><b>TaiChiPro</b><div style="font-size:13px">Session report · ${esc(new Date(s.start).toLocaleString('en-IN'))}</div></div><div style="text-align:right"><b style="font-size:34px">${ps.length ? avg : '🙏'}</b><div style="font-size:11px">${ps.length ? 'avg best' : ''}</div></div></div>
+  <div class="bd">${extra.map(x => `<div style="font-weight:600">${esc(x)}</div>`).join('')}
+  ${ps.map(p => `<div style="display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.2em;gap:8px;align-items:center;margin-top:8px;font-size:13px"><span>${esc(p.pose)}</span><div class="barr"><i style="width:${p.best}%;background:${p.best >= 80 ? '#1fa050' : p.best >= 60 ? '#ffb703' : '#dc3c3c'}"></i></div><b>${p.best}</b></div>`).join('')}
+  ${ps.map(p => `<div class="ps"><b>${esc(p.pose)}</b> <small>best ${p.best} · avg ${Math.round(p.sum / p.frames)} · hold ${p.hold.toFixed(0)} s</small>
+   ${p.flowN ? `<div>Flow ${Math.round(p.flowSum / p.flowN)}/100</div>` : ''}<div style="color:#1fa050">Strong: ${esc(strong(p).join(', ') || 'building the base')}</div><div style="color:#dc3c3c">Work on: ${esc(mainFix(p) || 'nothing major — hold longer')}</div></div>`).join('')}
+  <p style="font-size:12px;color:#5d5f78">A practice guide from camera tracking, not medical advice.</p>
+  <button class="pill on" id="printBtn" style="color:#111">🖨 ${T('प्रिंट / PDF', 'Print / PDF')}</button></div></div>`;
+  $('report').scrollIntoView({behavior: 'smooth'});
+}
+$('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify({app: 'TaiChiPro', version: 1, sessions: loadAll(), settings: S}, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'TaiChiPro backup ' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('importIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.sessions)) throw 0;
+    const have = new Set(loadAll().map(s => s.start)); const add = d.sessions.filter(s => s && typeof s.start === 'number' && !have.has(s.start));
+    storeAll([...loadAll(), ...add]); toast(T(`${add.length} सत्र जोड़े`, `${add.length} sessions added`)); renderHistory();
+  } catch (_) { toast(T('यह TaiChiPro बैकअप फ़ाइल नहीं है', 'Not a TaiChiPro backup file')); }
+  e.target.value = '';
+};
+
+// ---- settings sheet (shared) ----
+function sheet(html, onClick) {
+  $('sheetIn').innerHTML = html; $('sheet').hidden = false;
+  $('sheet').onclick = e => { if (e.target.id === 'sheet') { $('sheet').hidden = true; return; } const b = e.target.closest('button'); if (b && onClick) onClick(b); };
+}
+const closeSheet = () => $('sheet').hidden = true;
+
+// ---- soft music: a quiet drone with occasional pentatonic chimes (made in code) ----
+const Music = (() => {
+  let ctx = null, master = null, nodes = [], chimeT = 0;
+  const NOTES = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33];
+  function chime() {
+    if (!ctx || !master) return;
+    const f = NOTES[Math.floor(Math.random() * NOTES.length)], t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.05, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + 4);
+    o.connect(g).connect(master); o.start(t0); o.stop(t0 + 4.1);
+    chimeT = setTimeout(chime, 5000 + Math.random() * 6000);
+  }
+  function set(on) {
+    if (on && !master) {
+      try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) { return; }
+      master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); master.gain.linearRampToValueAtTime(.6, ctx.currentTime + 3);
+      for (const [f, a] of [[130.81, .05], [196.0, .03], [130.81 * 1.003, .03]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f; g.gain.value = a; l.frequency.value = .07 + Math.random() * .05; lg.gain.value = a * .6;
+        l.connect(lg).connect(g.gain); o.connect(g).connect(master); o.start(); l.start(); nodes.push(o, l);
+      }
+      chimeT = setTimeout(chime, 2500);
+    } else if (!on && master) {
+      clearTimeout(chimeT); const m = master; master = null;
+      m.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.5); setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; m.disconnect(); }, 1700);
+    }
+  }
+  return {set};
+})();
+
+// ===== Tai chi moves, hands-free guided form and Zhan Zhuang: live camera, MediaPipe pose tracking, scoring, ghost, flow + stillness meters, voice =====
+const Asana = (() => {
+  const BONES = [[11,12],[23,24],[11,23],[12,24],[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+  const GB = BONES.filter(([a, b]) => a <= 28 && b <= 28);
+  const CATS = [['Form', 'फ़ॉर्म', 'Form'], ['Balance', 'संतुलन', 'Balance'], ['Side', 'बगल से', 'Side view'], ['Stance', 'मुद्रा', 'Stance']];
+  const PACE = {slow: [6000, 12000, 'धीमा', 'Slow'], normal: [4000, 9000, 'सामान्य', 'Normal'], fast: [2500, 6000, 'तेज़', 'Fast']};
+  const BREATH_EN = SURYA.map(s => s[2]), BREATH_HI = SURYA.map(s => s[3]), N = SURYA.length;
+  const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20';
+  const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
+
+  const video = $('video'), cv = $('cv'), g = cv.getContext('2d');
+  let landmarker = null, loading = null, stream = null, mirror = true, raf = 0, last = 0, lastVideoT = -1, joints = null, fps = 0, lastDet = 0;
+  let surya = false, zhan = false, cat = 'Form', poseId = 'wuji', showChecks = S.checks;
+  // flow (smoothness) and stillness meters
+  const M = {sm: null, samples: [], t: 0, acc: 0, flow: null, hips: [], still: null, zzSec: 0, zzStillSum: 0, zzStillN: 0, zzMin: 0, formFlowSum: 0, formFlowN: 0};
+  let holdStart = 0, holdSec = 0, best = 0, uiAt = 0;
+  // flow
+  let flow = null;   // {phase:'ready'|'step'|'paused', step, rounds, target, pace, ms, goodMs, stepBest, scores:[]}
+  let single = false;
+  const pose = () => flow ? BYID[SURYA[flow.step][0]] : BYID[poseId];
+
+  // ---------- coach ----------
+  const C = {lastSpoke: 0, lastFix: null, lastFixAt: 0, pend: null, pendAt: 0, good: false, lastHold: 0, missSince: 0, lastMiss: 0, quiet: 0};
+  const resetCoach = () => { Object.assign(C, {lastFix: null, pend: null, good: false, lastHold: 0, missSince: 0}); hush(); };
+  const say = (en, hi) => { speak(en, hi); C.lastSpoke = performance.now(); };
+  const announce = (en, hi) => { say(en, hi); C.quiet = performance.now() + 2500; C.pend = null; C.lastFix = null; };
+  function coach(res, hold, now, inFlow) {
+    if (now < C.quiet) return; const gap = now - C.lastSpoke;
+    if (!res || res.missing) { if (!C.missSince) C.missSince = now;
+      if (now - C.missSince > 3000 && now - C.lastMiss > 9000 && gap > 2500) { say('Fit your whole body in the frame', 'पूरा शरीर कैमरे में आने दीजिए'); C.lastMiss = now; } C.good = false; return; }
+    C.missSince = 0;
+    if (inFlow) { if (res.score >= 70) return; }
+    else if (res.score >= 80) {
+      if (!C.good && gap > 1500) { say('Good, hold it', 'बहुत अच्छे, ऐसे ही रुकिए'); C.good = true; C.lastHold = 0; return; }
+      const b = Math.floor(hold / 5) * 5; if (C.good && b >= 5 && b > C.lastHold && gap > 1500) { say(b + ' seconds', b + ' सेकंड'); C.lastHold = b; } return;
+    }
+    if (res.score < 70) C.good = false;
+    const f = res.checks.filter(c => !pass(c)).sort((a, b) => credit(a) - credit(b))[0]; if (!f) return;
+    if (f.f !== C.pend) { C.pend = f.f; C.pendAt = now; return; }
+    if (now - C.pendAt > (inFlow ? 2000 : 1200) && (f.f !== C.lastFix || now - C.lastFixAt > 7000) && gap > 2500) { say(f.f, f.h); C.lastFix = f.f; C.lastFixAt = now; }
+  }
+
+  // ---------- camera + tracker ----------
+  async function loadTracker() {
+    if (landmarker) return landmarker; if (loading) return loading;
+    loading = (async () => {
+      const vis = await import(VISION + '/vision_bundle.mjs');
+      const files = await vis.FilesetResolver.forVisionTasks(VISION + '/wasm');
+      const make = d => vis.PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetPath: MODEL, delegate: d}, runningMode: 'VIDEO', numPoses: 1,
+        minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5});
+      try { landmarker = await make('GPU'); } catch (e) { landmarker = await make('CPU'); }
+      return landmarker;
+    })();
+    return loading;
+  }
+  function msg(html) { const m = $('camMsg'); if (!html) { m.hidden = true; return; } m.innerHTML = html; m.hidden = false; }
+  async function startCamera() {
+    stopCamera();
+    if (SANDBOXED || !window.isSecureContext || !navigator.mediaDevices) {
+      msg(`<b class="accent big">${T('यहाँ कैमरा नहीं खुल सकता', 'The camera cannot open here')}</b><p>${location.protocol === 'content:' || location.protocol === 'file:' ? T('यह फ़ाइल WhatsApp/फ़ाइल-मैनेजर से खुली है। ब्राउज़र ऐसी फ़ाइल को कैमरा नहीं देते — इसे https लिंक (GitHub Pages) से खोलें।', 'This file was opened from WhatsApp / a file manager. Browsers never give such files the camera — open it from an https link (GitHub Pages).') + '</p><p class="meta">' : ''}${T('TaiChiPro को https पते (जैसे GitHub Pages) या localhost से खोलें। तब तक वीडियो फ़ाइल चुन सकते हैं।', 'Open TaiChiPro from an https address (e.g. GitHub Pages) or localhost. Meanwhile you can pick a video file.')}</p>${fileBtn()}<button class="pill" data-go="home">← ${T('वापस', 'Back')}</button>`);
+      return false;
+    }
+    try {
+      const v = S.camId ? {deviceId: {exact: S.camId}} : {facingMode: 'user'};
+      stream = await navigator.mediaDevices.getUserMedia({video: {...v, width: {ideal: 1280}, height: {ideal: 960}}, audio: false});
+      const st = stream.getVideoTracks()[0].getSettings();
+      mirror = S.mirror != null ? S.mirror : (st.facingMode ? st.facingMode === 'user' : true);
+      video.srcObject = stream; video.loop = false; await video.play();
+      msg(null); return true;
+    } catch (e) {
+      msg(`<b class="accent big">${T('कैमरा नहीं खुला', 'Camera did not open')}</b><p>${esc(e.name === 'NotAllowedError' ? T('कैमरा की अनुमति दें (ब्राउज़र के पता-बार में 🔒)।', 'Allow the camera (🔒 in the browser address bar).') : e.message || e.name)}</p>
+        <button class="pill on" id="retryCam">${T('फिर कोशिश करें', 'Try again')}</button>${fileBtn()}<button class="pill" data-go="home">← ${T('वापस', 'Back')}</button>`);
+      return false;
+    }
+  }
+  const fileBtn = () => `<label class="pill">🎞 ${T('वीडियो फ़ाइल चुनें', 'Use a video file')}<input type="file" accept="video/*" id="vidFile" hidden></label>`;
+  function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } video.srcObject = null; }
+  async function useFile(f) {
+    stopCamera(); mirror = false; video.src = URL.createObjectURL(f); video.loop = true; await video.play().catch(() => {}); msg(null);
+  }
+  $('camMsg').addEventListener('click', e => { if (e.target.id === 'retryCam') boot(); });
+  document.addEventListener('change', e => { if (e.target.id === 'vidFile' && e.target.files[0]) { closeSheet(); useFile(e.target.files[0]); } });
+
+  async function boot() {
+    msg(`<b class="accent big">${T('तैयार हो रहा है…', 'Getting ready…')}</b><p class="meta">${T('पहली बार बॉडी-ट्रैकर (~10 MB) डाउनलोड होता है।', 'The first time, the body tracker (~10 MB) downloads.')}</p>`);
+    const ok = await startCamera();
+    try { await loadTracker(); if (ok) msg(null); }
+    catch (e) { msg(`<b class="accent big">${T('बॉडी-ट्रैकर लोड नहीं हुआ', 'Body tracker did not load')}</b><p>${SANDBOXED || !window.isSecureContext
+        ? T('यह फ़ाइल-प्रीव्यू में खुला है, जहाँ कैमरा और ट्रैकर बंद हैं। इसे Chrome में https लिंक (जैसे GitHub Pages) से खोलें।', 'This is open in a file preview, where the camera and tracker are blocked. Open it in Chrome from an https link (e.g. GitHub Pages).')
+        : T('इंटरनेट जाँचें और फिर खोलें।', 'Check the internet and open again.')}</p><p class="meta">${esc(String(e && e.message || e).slice(0, 120))}</p><button class="pill" data-go="home">← ${T('वापस', 'Back')}</button>`); }
+  }
+
+  // ---------- drawing ----------
+  function layout() {
+    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+    const vw = video.videoWidth || 640, vh = video.videoHeight || 480, s = Math.min(cv.width / vw, cv.height / vh);   // whole frame visible (contain)
+    return {vw, vh, m: p => [p.x * vw * s + (cv.width - vw * s) / 2, p.y * vh * s + (cv.height - vh * s) / 2], W: cv.width};
+  }
+  function draw(j, res, L) {
+    const {m, W, vw, vh} = L;
+    const gh = S.ghost ? buildGhost(pose(), j, vw, vh) : null;
+    if (gh) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineCap = 'round'; g.lineWidth = Math.max(12, W / 36);
+      for (const [a, b] of GB) { const [x1, y1] = m(gh[a]), [x2, y2] = m(gh[b]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+      const [hx, hy] = m(gh[0]); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(hx, hy, W / 26, 0, 7); g.fill(); }
+    const bad = res && !res.missing ? res.checks.filter(c => !pass(c)).map(c => c.joints) : [];
+    g.lineCap = 'round'; g.lineWidth = Math.max(5, W / 100);
+    for (const [a, b] of BONES) { if (j[a].v < .5 || j[b].v < .5) continue;
+      g.strokeStyle = !res || res.missing ? '#4dd2ff' : bad.some(k => k.includes(a) && k.includes(b)) ? '#ff5a5a' : '#3ee07a';
+      const [x1, y1] = m(j[a]), [x2, y2] = m(j[b]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+    g.fillStyle = '#fff'; for (let i = 11; i < 33; i++) { if (j[i].v < .5) continue; const [x, y] = m(j[i]); g.beginPath(); g.arc(x, y, Math.max(4, W / 150), 0, 7); g.fill(); }
+    if (gh && res && !res.missing && res.score < 80) { const gi = biggestGap(j, gh, vw, vh); if (gi != null) { const [x1, y1] = m(j[gi]), [x2, y2] = m(gh[gi]);
+      g.strokeStyle = '#ff5a5a'; g.lineWidth = Math.max(4, W / 120); g.beginPath(); g.arc(x1, y1, W / 20, 0, 7); g.stroke();
+      g.setLineDash([W / 60, W / 70]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x2, y2, Math.max(5, W / 90), 0, 7); g.fill(); } }
+  }
+  let thumbFor = null;
+  function drawThumb(p) {
+    if (thumbFor === p.id) return; thumbFor = p.id; const c = $('thumb'), x = c.getContext('2d'), W = c.width; x.clearRect(0, 0, W, W);
+    const t = p.t, pts = Object.values(t).filter(Boolean), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys) - 30, maxY = Math.max(...ys), pad = W * .12;
+    const s = Math.min((W - 2 * pad) / Math.max(maxX - minX, 1), (W - 2 * pad) / Math.max(maxY - minY, 1)), ox = (W - (maxX - minX) * s) / 2, oy = (W - (maxY - minY) * s) / 2;
+    const P = {}; for (const k in t) if (t[k]) P[IDX[k]] = [(t[k][0] - minX) * s + ox, (t[k][1] - minY) * s + oy];
+    x.strokeStyle = '#5fd3b2'; x.lineWidth = 5; x.lineCap = 'round';
+    for (const [a, b] of GB) { if (!P[a] || !P[b]) continue; x.beginPath(); x.moveTo(...P[a]); x.lineTo(...P[b]); x.stroke(); }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(...P[0], 6, 0, 7); x.fill();
+  }
+
+  // ---------- session stats ----------
+  function addStat(name, res, dt, hold) {
+    if (!res || res.missing || dt <= 0 || dt > 1) return;
+    const p = sess.poses[name] || (sess.poses[name] = {pose: name, frames: 0, sum: 0, best: 0, hold: 0, sec: 0, checks: {}, fixes: {}, fixesHi: {}});
+    p.frames++; p.sum += res.score; p.best = Math.max(p.best, res.score); p.hold = Math.max(p.hold, hold); p.sec += dt;
+    if (M.flow != null) { p.flowSum = (p.flowSum || 0) + M.flow; p.flowN = (p.flowN || 0) + 1; if (flow && flow.phase === 'step') { M.formFlowSum += M.flow; M.formFlowN++; } }
+    for (const c of res.checks) { const a = p.checks[c.n] || (p.checks[c.n] = [0, 0]); if (pass(c)) a[0]++; a[1]++; p.fixes[c.n] = c.f; p.fixesHi[c.n] = c.h; }
+  }
+
+  // ---------- Surya flow ----------
+  function startFlow() {
+    resetCoach(); flow = {phase: 'ready', step: 0, rounds: 0, target: S.suryaRounds, pace: S.suryaPace, ms: 0, goodMs: 0, stepBest: 0, scores: [], extra: 0};
+    M.formFlowSum = 0; M.formFlowN = 0;
+    announce(`Tai chi form. Get ready, face the camera, whole body in view.`, `ताई ची फ़ॉर्म। तैयार हो जाइए, कैमरे की ओर मुँह करें, पूरा शरीर दिखे।`);
+    renderPanel();
+  }
+  function stepSay() {
+    const m = BYID[SURYA[flow.step][0]], prev = flow.step > 0 ? BYID[SURYA[flow.step - 1][0]] : null;
+    const turn = prev && prev.sideView !== m.sideView;
+    flow.extra = turn ? 4000 : 0;
+    const tEn = turn ? (m.sideView ? 'Turn sideways to the camera. ' : 'Turn to face the camera. ') : '';
+    const tHi = turn ? (m.sideView ? 'कैमरे की ओर बगल से घूमें। ' : 'कैमरे की ओर मुँह करें। ') : '';
+    announce(`${tEn}${SURYA[flow.step][1]}. ${m.cue ? m.cue[0] : ''} ${BREATH_EN[flow.step]}.`, `${tHi}${m.hi}। ${m.cue ? m.cue[1] : ''} ${BREATH_HI[flow.step]}।`);
+  }
+  function nextStep() {
+    flow.scores.push(flow.stepBest); flow.ms = 0; flow.goodMs = 0; flow.stepBest = 0; if (flow.phase === 'ready') flow.phase = 'step';
+    flow.step++;
+    if (flow.step >= SURYA.length) {
+      flow.step = 0; flow.rounds++; sess.forms++;
+      const avg = Math.round(flow.scores.reduce((a, b) => a + b, 0) / flow.scores.length); flow.scores = [];
+      const fl = M.formFlowN ? Math.round(M.formFlowSum / M.formFlowN) : 0; if (fl) sess.formFlow = fl;
+      if (flow.rounds >= flow.target) {
+        announce(`Form complete. Posture ${avg}${fl ? ', flow ' + fl : ''}. Well done.`, `फ़ॉर्म पूरा। मुद्रा ${avg}${fl ? ', प्रवाह ' + fl : ''}। बहुत बढ़िया।`);
+        flow = null; holdStart = 0; holdSec = 0; saveSess(true); toast(T('☯ फ़ॉर्म पूरा · सत्र सेव हुआ', '☯ Form complete · session saved')); renderPanel(); return;
+      }
+      announce(`Round ${flow.rounds} done, posture ${avg}. Again from the start.`, `${flow.rounds} बार पूरा, मुद्रा ${avg}। फिर शुरू से।`);
+      setTimeout(() => flow && stepSay(), 3000);
+    } else stepSay();
+    renderPanel();
+  }
+  function flowTick(res, dt, now) {
+    if (flow.phase === 'ready') { const before = flow.ms; flow.ms += dt;
+      if (flow.ms >= 8000) { flow.phase = 'step'; flow.ms = 0; flow.goodMs = 0; flow.stepBest = 0; stepSay(); return; }
+      for (const n of [3, 2, 1]) { const at = 8000 - n * 1000; if (before < at && flow.ms >= at) { announce(String(n), String(n)); buzz(60); } } return; }
+    if (flow.phase !== 'step') return;
+    flow.ms += dt; const sc = res && !res.missing ? res.score : 0; flow.stepBest = Math.max(flow.stepBest, sc);
+    if (sc >= 65) flow.goodMs += dt; else if (sc < 55) flow.goodMs = 0;
+    const mn = PACE[flow.pace][0] + flow.extra, mx = PACE[flow.pace][1] + flow.extra;
+    if ((flow.ms >= mn && flow.goodMs >= 1200) || flow.ms >= mx) nextStep();
+    else if (flow.ms > 3000) coach(res, 0, now, true);
+  }
+
+  // ---------- UI ----------
+  function renderPanel() {
+    const h = H(), quietSurya = surya && !flow && !single;
+    $('cats').hidden = surya || zhan || !!flow;
+    $('cats').innerHTML = CATS.map(([k, hi, en]) => `<button class="pill ${k === cat ? 'on' : ''}" data-cat="${k}">${h ? hi : en}</button>`).join('');
+    let c = '';
+    if (flow) {
+      c = `<div class="ctrl"><button data-fl="pause">${flow.phase === 'paused' ? T('▶ जारी', '▶ Resume') : T('❚❚ रोकें', '❚❚ Pause')}</button><button data-fl="skip" style="flex:.6">⏭</button><button data-fl="stop" style="flex:.8">${T('■ बंद', '■ Stop')}</button></div>`;
+    } else if (surya) {
+      c = `<div class="suryaCard"><div class="row">${T('कितनी बार', 'Times')} ${[1, 2, 3].map(n => `<button class="pill ${n === S.suryaRounds ? 'on' : ''}" data-sr="${n}">${n}</button>`).join('')}</div>
+        <div class="row">${T('गति', 'Pace')} ${Object.keys(PACE).map(k => `<button class="pill ${k === S.suryaPace ? 'on' : ''}" data-sp="${k}">${h ? PACE[k][2] : PACE[k][3]}</button>`).join('')}</div>
+        <button class="go" data-fl="start">▶ ${T('फ़ॉर्म शुरू करें', 'Start the form')}</button>
+        <div class="meta">${SURYA.map((s, i) => (i + 1) + '. ' + esc(h ? BYID[s[0]].hi : s[1])).join(' · ')}</div></div>`;
+    } else if (zhan) {
+      c = `<div class="suryaCard"><div class="row">${T('लक्ष्य', 'Target')} ${[1, 3, 5, 10, 20].map(n => `<button class="pill ${n === S.zzMin ? 'on' : ''}" data-zz="${n}">${n} ${T('मि', 'min')}</button>`).join('')}</div>
+        <div class="meta">${T('पेड़ को गले लगाने की मुद्रा में स्थिर खड़े रहें। समय तभी गिना जाता है जब मुद्रा सही हो। हर मिनट आवाज़ बताएगी।', 'Stand still in the hug-the-tree posture. Time counts only while the posture is right. The voice marks each minute.')}</div></div>`;
+    } else c = POSES.filter(p => p.cat === cat).map(p => `<button class="chip ${p.id === poseId ? 'on' : ''}" data-id="${p.id}">${esc(h ? p.hi : p.name)}</button>`).join('');
+    $('chips').innerHTML = c; $('chips').style.flexWrap = surya && !flow ? 'wrap' : '';
+    const on = $('chips').querySelector('.chip.on'); if (on) $('chips').scrollLeft = Math.max(0, on.offsetLeft - 16);
+    $('checks').hidden = quietSurya;
+  }
+  $('panel').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) { if (e.target.closest('#checks')) { showChecks = S.checks = !S.checks; saveS(); } return; }
+    const d = b.dataset;
+    if (d.cat) { cat = S.cat = d.cat; const first = POSES.find(p => p.cat === cat); if (BYID[poseId].cat !== cat) poseId = first.id; S.pose = poseId; saveS(); resetPose(); }
+    if (d.id) { poseId = S.pose = d.id; saveS(); resetPose(); }
+    if (d.sr) { S.suryaRounds = +d.sr; saveS(); }
+    if (d.sp) { S.suryaPace = d.sp; saveS(); }
+    if (d.zz) { S.zzMin = +d.zz; saveS(); }
+    if (d.fl === 'start') startFlow();
+
+    if (d.fl === 'pause' && flow) { flow.phase = flow.phase === 'paused' ? (flow.prev || 'step') : (flow.prev = flow.phase, 'paused'); hush(); }
+    if (d.fl === 'skip' && flow) nextStep();
+    if (d.fl === 'stop') { flow = null; resetCoach(); }
+    renderPanel();
+  });
+  function resetPose() { holdStart = 0; holdSec = 0; best = 0; resetCoach(); }
+
+  function ui(res) {
+    const p = pose(), h = H(); drawThumb(p);
+    $('flowLine').textContent = flow ? `☯ ${flow.step + 1}/${N} · ${T('बार', 'time')} ${flow.rounds + 1}/${flow.target} · ${T('अगला', 'next')}: ${SURYA[(flow.step + 1) % N][1]}` : (p.pinyin || '');
+    $('pName').textContent = flow ? SURYA[flow.step][1] : (h ? p.hi : p.name);
+    $('pSub').textContent = `${h ? p.name : p.en} · ${h ? p.viewHi : p.view}`;
+    const sc = res && !res.missing ? res.score : null, el = $('score');
+    el.textContent = sc == null ? '–' : sc; el.style.color = sc == null ? '' : sc >= 80 ? 'var(--good)' : sc >= 60 ? 'var(--acc)' : 'var(--bad)';
+    $('breathRow').hidden = !(flow && flow.phase === 'step');
+    if (flow && flow.phase === 'step') { $('breathTxt').textContent = '🌬 ' + (h ? BREATH_HI[flow.step] : BREATH_EN[flow.step]); $('stepBar').style.width = Math.min(100, flow.ms / (PACE[flow.pace][1] + flow.extra) * 100) + '%'; }
+    let m, good = false;
+    if (flow && flow.phase === 'ready') m = T('तैयार हो जाइए — ', 'Get ready — ') + Math.max(1, Math.ceil((8000 - flow.ms) / 1000)) + T(' · कैमरे की ओर मुँह करें', ' · face the camera');
+    else if (flow && flow.phase === 'paused') m = T('रुका हुआ — ▶ से जारी रखें', 'Paused — tap Resume');
+    else if (!joints) m = landmarker ? T('थोड़ा पीछे हटिए — शरीर नहीं दिख रहा', 'Step back — no body found') : T('तैयार हो रहा है…', 'Getting ready…');
+    else if (!res || res.missing) m = T('सिर से पैर तक पूरा शरीर फ्रेम में लाइए', 'Fit your whole body, head to feet, in the frame');
+    else { const f = res.checks.filter(c => !pass(c)).sort((a, b) => credit(a) - credit(b))[0];
+      if (f) m = T('सुधार: ' + f.h, 'Fix: ' + f.f); else { good = true; m = flow ? T('बहुत अच्छे — चलते रहिए', 'Good — keep flowing') : T('बहुत अच्छे — ऐसे ही रुकिए', 'Good — hold it!'); } }
+    const idleSurya = surya && !flow && !single;
+    if (idleSurya) { m = T('बार और गति चुनें, फिर ▶ दबाएँ — बाकी अपने आप होगा', 'Pick times and pace, then press ▶ — the rest is hands-free'); good = false; }
+    $('fix').textContent = m; $('fix').classList.toggle('good', good);
+    const mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    $('hold').textContent = flow || idleSurya ? '' : zhan ? `🌳 ${mm(M.zzSec)} / ${S.zzMin}:00${fps ? ` · ${fps.toFixed(0)} fps` : ''}` : `${T('होल्ड', 'Hold')} ${holdSec.toFixed(1)} s · ${T('सर्वश्रेष्ठ', 'best')} ${best.toFixed(1)} s${fps ? ` · ${fps.toFixed(0)} fps` : ''}`;
+    const showStill = zhan || p.cat === 'Balance' || p.cat === 'Stance';
+    $('meters').innerHTML = joints && !idleSurya ? [M.flow != null && !zhan ? `${T('प्रवाह', 'Flow')} <b>${M.flow}</b>` : '', showStill && M.still != null ? `${T('स्थिरता', 'Stillness')} <b>${M.still}</b>` : ''].filter(Boolean).join(' · ') : '';
+    const quietSurya = surya && !flow && !single;
+    $('checks').innerHTML = res && !res.missing && !quietSurya ? `<div class="t">${S.checks ? '▾' : '▸'} ${T('जाँच', 'Checks')} ${res.checks.filter(pass).length}/${res.checks.length}</div>` +
+      (S.checks ? res.checks.map(c => { const ok = pass(c); return `<div class="ck"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'}</span><span>${esc(c.n)}</span><span class="${ok ? 'ok' : 'no'}">${c.u === '×' ? c.value.toFixed(1) + '×' : Math.round(c.value) + c.u}</span></div>`; }).join('') : '') : '';
+    $('checks').hidden = !(res && !res.missing) || quietSurya;
+    $('aGhost').classList.toggle('on', S.ghost);
+  }
+
+  // ---------- main loop ----------
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(1000, now - (last || now)); last = now;   // real time even at low fps
+    const L = layout(); g.clearRect(0, 0, cv.width, cv.height);
+    if (landmarker && video.readyState >= 2 && video.currentTime !== lastVideoT) {
+      lastVideoT = video.currentTime;
+      try {
+        const r = landmarker.detectForVideo(video, now), lm = r.landmarks && r.landmarks[0];
+        if (lastDet) { const inst = 1000 / Math.max(1, now - lastDet); fps = fps ? fps * .9 + inst * .1 : inst; } lastDet = now;
+        if (lm) { const raw = lm.map(p => ({x: mirror ? 1 - p.x : p.x, y: p.y, v: p.visibility ?? 1}));
+          joints = joints ? raw.map((n, i) => ({x: joints[i].x + (n.x - joints[i].x) * .55, y: joints[i].y + (n.y - joints[i].y) * .55, v: n.v})) : raw; }
+        else joints = null;
+      } catch (e) {}
+    }
+    video.classList.toggle('mirror', mirror);
+    const res = joints ? evaluate(pose(), joints, L.vw, L.vh) : null;
+    if (joints) meters(now, L);
+    if (joints) draw(joints, res, L);
+    const paused = flow && flow.phase === 'paused';
+    if (!paused) {
+      const sc = res && !res.missing ? res.score : 0, quietSurya = surya && !flow && !single;
+      if (zhan) zhanTick(res, dt, now);
+      else if (!flow && !quietSurya) { if (sc >= 80) { if (!holdStart) holdStart = now; holdSec = (now - holdStart) / 1000; best = Math.max(best, holdSec); } else if (sc < 70) { holdStart = 0; holdSec = 0; } }
+      if (!flow || flow.phase === 'step') addStat(pose().name, res, dt / 1000, holdSec);
+      if (flow) flowTick(res, dt, now); else if (!quietSurya && !zhan) coach(res, holdSec, now, false);
+    }
+    if (now - uiAt > 120) { ui(res); uiAt = now; }
+  }
+
+  // ---------- flow (smoothness) + stillness ----------
+  // Flow: how evenly the hands move. Positions are smoothed hard, sampled every 250 ms, and the change in
+  // speed (acceleration, in torso-lengths/s²) is turned into 0..100. Slow, even tai chi stays high; jerks drop it.
+  // Stillness: how little the hip centre sways over the last 3 s (for balance moves and standing).
+  function meters(now, L) {
+    const j = joints, tor = Math.max(Math.hypot((j[11].x + j[12].x - j[23].x - j[24].x) / 2 * L.vw, (j[11].y + j[12].y - j[23].y - j[24].y) / 2 * L.vh), 1);
+    const pts = [15, 16].map(i => ({x: j[i].x * L.vw / tor, y: j[i].y * L.vh / tor}));
+    M.sm = M.sm ? M.sm.map((q, k) => ({x: q.x + (pts[k].x - q.x) * .15, y: q.y + (pts[k].y - q.y) * .15})) : pts;
+    if (now - M.t >= 250) {
+      M.t = now; M.samples.push(M.sm.map(q => ({...q}))); if (M.samples.length > 3) M.samples.shift();
+      if (M.samples.length === 3) {
+        const [a, b, c] = M.samples, dt = .25;
+        const acc = [0, 1].reduce((s, k) => s + Math.hypot(c[k].x - 2 * b[k].x + a[k].x, c[k].y - 2 * b[k].y + a[k].y) / (dt * dt), 0) / 2;
+        M.acc = M.acc ? M.acc * .8 + acc * .2 : acc;
+        M.flow = Math.round(100 * Math.exp(-M.acc / 1.5));
+      }
+    }
+    const hx = (j[23].x + j[24].x) / 2 * L.vw / tor;
+    M.hips.push([now, hx]); while (M.hips.length && now - M.hips[0][0] > 3000) M.hips.shift();
+    if (M.hips.length > 8) { const xs = M.hips.map(h => h[1]), mu = xs.reduce((s, v) => s + v, 0) / xs.length;
+      const sd = Math.sqrt(xs.reduce((s, v) => s + (v - mu) * (v - mu), 0) / xs.length); M.still = Math.round(100 * Math.exp(-sd / 0.04)); }
+  }
+  function zhanTick(res, dt, now) {
+    const ok = res && !res.missing && res.score >= 60;
+    if (ok) { M.zzSec += dt / 1000; sess.zz += dt / 1000; if (M.still != null) { M.zzStillSum += M.still; M.zzStillN++; sess.zzStill = Math.round(M.zzStillSum / M.zzStillN); } }
+    const min = Math.floor(M.zzSec / 60);
+    if (min > M.zzMin) { M.zzMin = min;
+      if (min >= S.zzMin && min === S.zzMin) { announce(`${min} minutes. Target reached. Well done — continue as long as you like.`, `${min} मिनट। लक्ष्य पूरा। बहुत बढ़िया — चाहें तो जारी रखें।`); buzz(300); }
+      else announce(`${min} minute${min > 1 ? 's' : ''}`, `${min} मिनट`); }
+    if (!ok) coach(res, 0, now, false); else coach(res, 0, now, true);
+  }
+
+  // ---------- settings ----------
+  async function openSettings() {
+    let cams = []; try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) {}
+    const track = stream && stream.getVideoTracks()[0], caps = track && track.getCapabilities ? track.getCapabilities() : {}, cur = track ? track.getSettings() : {};
+    const zooms = caps.zoom ? [0.5, 0.6, 1, 2, 3, 5, 10].filter(z => z >= caps.zoom.min && z <= caps.zoom.max) : [];
+    const h = H(), lab = (d, i) => d.label || `${T('कैमरा', 'Camera')} ${i + 1}`;
+    sheet(`<h2 style="margin:0 0 8px">${T('सेटिंग', 'Settings')}</h2>
+      <div class="lab">${T('भाषा', 'Language')}</div><div class="row"><button class="pill ${h ? 'on' : ''}" data-s="hi">हिंदी</button><button class="pill ${!h ? 'on' : ''}" data-s="en">English</button></div>
+      ${S.hindi && synth && !hasHindiVoice() ? `<p class="meta">${T('इस डिवाइस में हिंदी आवाज़ नहीं मिली — अंग्रेज़ी में बोलेगा।', 'No Hindi voice on this device — speaking English.')}</p>` : ''}
+      <div class="lab">${T('दिखाएँ', 'Show')}</div><div class="row"><button class="pill ${S.ghost ? 'on' : ''}" data-s="ghost">👻 ${T('घोस्ट', 'Ghost')}</button><button class="pill ${S.checks ? 'on' : ''}" data-s="checks">✓ ${T('जाँच सूची', 'Checklist')}</button><button class="pill ${mirror ? 'on' : ''}" data-s="mirror">⇋ ${T('आईना', 'Mirror')}</button></div>
+      <div class="lab">${T('कैमरा', 'Camera')}</div><div class="row" style="flex-wrap:wrap">${cams.map((d, i) => `<button class="pill ${(cur.deviceId === d.deviceId) ? 'on' : ''}" data-cam="${esc(d.deviceId)}">${esc(lab(d, i))}</button>`).join('') || `<span class="meta">${T('कोई कैमरा नहीं मिला', 'No camera found')}</span>`}</div>
+      ${zooms.length > 1 ? `<div class="lab">Zoom</div><div class="row">${zooms.map(z => `<button class="pill ${Math.abs((cur.zoom || 1) - z) < .05 ? 'on' : ''}" data-zoom="${z}">${z}×</button>`).join('')}</div>` : ''}
+      <div class="lab">${T('या रिकॉर्ड किया वीडियो', 'Or a recorded video')}</div>${fileBtn()}
+      <p class="meta">${fps ? fps.toFixed(0) + ' fps · ' : ''}${video.videoWidth}×${video.videoHeight}</p>
+      <button class="go" data-s="close">${T('बंद करें', 'Done')}</button>`, async b => {
+      const s = b.dataset.s;
+      if (s === 'hi' || s === 'en') { S.hindi = s === 'hi'; saveS(); paintText(); renderPanel(); thumbFor = null; }
+      if (s === 'ghost') { S.ghost = !S.ghost; saveS(); }
+      if (s === 'checks') { S.checks = !S.checks; saveS(); }
+      if (s === 'mirror') { mirror = !mirror; S.mirror = mirror; saveS(); }
+      if (s === 'close') { closeSheet(); return; }
+      if (b.dataset.cam) { S.camId = b.dataset.cam; S.mirror = null; saveS(); closeSheet(); joints = null; await startCamera(); return; }
+      if (b.dataset.zoom && track) { try { await track.applyConstraints({advanced: [{zoom: +b.dataset.zoom}]}); } catch (e) {} }
+      openSettings();
+    });
+  }
+  $('aBack').onclick = () => go('home');
+  $('aVoice').onclick = () => { S.voice = !S.voice; saveS(); paintText(); if (!S.voice) hush(); };
+  $('aGhost').onclick = () => { S.ghost = !S.ghost; saveS(); };
+  $('aMusic').onclick = () => { S.music = !S.music; saveS(); Music.set(S.music); paintText(); };
+  $('aSet').onclick = openSettings; $('aCam').onclick = openSettings;
+
+  leaveHooks.asana = leaveHooks.surya = () => { cancelAnimationFrame(raf); raf = 0; stopCamera(); video.removeAttribute('src'); flow = null; hush(); joints = null; };
+
+  return {
+    open(mode) {
+      surya = mode === 'surya'; zhan = mode === 'zhan'; single = false; flow = null; joints = null; last = 0;
+      Object.assign(M, {sm: null, samples: [], t: 0, acc: 0, flow: null, hips: [], still: null, zzSec: 0, zzStillSum: 0, zzStillN: 0, zzMin: 0});
+      cat = CATS.some(c => c[0] === S.cat) ? S.cat : 'Form';
+      poseId = zhan ? 'zhan_zhuang' : surya ? 'wuji' : (BYID[S.pose] ? S.pose : 'wuji');
+      if (!zhan && !surya) cat = BYID[poseId].cat;
+      if (S.music) Music.set(true);
+      resetPose(); paintText(); renderPanel(); thumbFor = null;
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); boot();
+    },
+  };
+})();
+
+// ===== Pranayama: guided breathing with voice, beeps, vibration and a breath circle =====
+const Breath = (() => {
+  const EX = DATA.breath.exercises, READY = 6000;
+  let pl = null, raf = 0, last = 0, actx = null;
+  const phasesOf = e => (e.type === 'rounds' ? e.round : e.cycle).map(p => p.n ? {k: p.k, ms: p.n * p.ms, en: p.en, hi: p.hi, beats: p.n, beatMs: p.ms} : {k: p.k, ms: p.s * 1000, en: p.en, hi: p.hi, beats: 0, beatMs: 0});
+  const pattern = e => { const ps = phasesOf(e); return e.type === 'rounds' ? ps.map(p => p.beats ? `${p.beats} × ${p.beatMs / 1000} s` : `${T('विश्राम', 'rest')} ${p.ms / 1000} s`).join(' · ') : ps.map(p => p.ms / 1000).join(' · '); };
+  function plan(e) { const ps = phasesOf(e), out = [{k: 'ready', ms: READY, en: e.how, hi: e.howHi, beats: 0}];
+    if (e.type === 'rounds') { for (let r = 0; r < S.breathRounds; r++) for (const p of ps) if (!(r === S.breathRounds - 1 && p.k === 'rest')) out.push(p); }
+    else { const cyc = ps.reduce((s, p) => s + p.ms, 0), n = Math.max(1, Math.floor(S.breathMin * 60000 / cyc)); for (let i = 0; i < n; i++) out.push(...ps); }
+    return out; }
+
+  function render(done) {
+    const h = H(), e = EX.find(x => x.id === S.breathEx) || EX[0];
+    $('bChoose').innerHTML = (done ? `<p class="ok" style="font-weight:600">${esc(done)}</p>` : '') +
+      EX.map(x => `<div class="card ex ${x.id === e.id ? 'on' : ''}" data-ex="${x.id}"><span class="pt">${esc(pattern(x))}</span><b class="${x.id === e.id ? 'accent' : ''}">${esc(h ? x.hi : x.name)}</b>
+        <div class="meta">${esc(h ? x.name + ' · ' + x.en : x.hi + ' · ' + x.en)}</div>${x.id === e.id ? `<div class="how">${esc(h ? x.howHi : x.how)}</div><div class="cau">⚠ ${esc(h ? x.caution[1] : x.caution[0])}</div>` : ''}</div>`).join('') +
+      `<div class="lab">${e.type === 'rounds' ? T('राउंड', 'Rounds') : T('समय', 'Time')}</div><div class="row">${e.type === 'rounds' ? [1, 3, 5].map(n => `<button class="pill ${n === S.breathRounds ? 'on' : ''}" data-rounds="${n}">${n}</button>`).join('')
+        : [2, 5, 10, 15].map(n => `<button class="pill ${n === S.breathMin ? 'on' : ''}" data-min="${n}">${n} ${T('मि', 'min')}</button>`).join('')}</div>
+      <button class="go" data-start="1">▶ ${esc(h ? e.hi + ' शुरू करें' : 'Start ' + e.name)}</button>
+      <p class="meta">${T('कैमरा बंद रहता है। आँखें बंद रख सकते हैं — आवाज़, बीप और कंपन मार्गदर्शन करेंगे।', 'The camera stays off. You can close your eyes — voice, beeps and vibration guide you.')}</p>`;
+  }
+  $('bChoose').addEventListener('click', ev => { const t = ev.target.closest('[data-ex],[data-rounds],[data-min],[data-start]'); if (!t) return; const d = t.dataset;
+    if (d.ex) S.breathEx = d.ex; if (d.rounds) S.breathRounds = +d.rounds; if (d.min) S.breathMin = +d.min; saveS();
+    if (d.start) { start(); return; } render(); });
+
+  function beep() { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.value = .08; o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .07); } catch (e) {} }
+  function start() {
+    const e = EX.find(x => x.id === S.breathEx) || EX[0], p = plan(e);
+    try { actx = actx || new AudioContext(); actx.resume(); } catch (_) {}
+    pl = {e, plan: p, i: 0, el: 0, played: 0, total: p.reduce((s, q) => s + q.ms, 0), paused: false, lastBeat: 0};
+    $('bChoose').hidden = true; $('bPlay').hidden = false; $('bName').textContent = H() ? e.hi : e.name; labels();
+    hush(); speak(`${e.name}. ${e.how}`, `${e.hi}। ${e.howHi}`);
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  }
+  const labels = () => { $('bPause').textContent = pl && pl.paused ? T('▶ जारी', '▶ Resume') : T('❚❚ रोकें', '❚❚ Pause'); $('bStop').textContent = T('■ बंद', '■ Stop'); };
+  function stop(done) { pl = null; cancelAnimationFrame(raf); $('bPlay').hidden = true; $('bChoose').hidden = false; render(done); }
+  $('bStop').onclick = () => { hush(); stop(); };
+  $('bPause').onclick = () => { if (pl) { pl.paused = !pl.paused; hush(); labels(); } };
+
+  function tick(dt) {
+    if (pl.paused) return; pl.el += dt; pl.played += dt; const ph = pl.plan[pl.i];
+    if (pl.el >= ph.ms) { pl.el -= ph.ms; pl.i++; pl.lastBeat = 0;
+      if (pl.i >= pl.plan.length) { const e = pl.e, sec = (pl.total - READY) / 1000;
+        speak(`${e.name} complete. Sit quietly for a moment.`, `${e.hi} पूरा। कुछ क्षण शांत बैठें।`); buzz(300);
+        sess.breath[e.name] = (sess.breath[e.name] || 0) + sec; saveSess(true);
+        stop(T(`✓ ${e.hi} पूरा — ${(sec / 60).toFixed(1)} मिनट · सत्र सेव हुआ`, `✓ ${e.name} done — ${(sec / 60).toFixed(1)} min · session saved`)); return; }
+      const n = pl.plan[pl.i]; speak(n.en, n.hi); buzz(n.k === 'rest' ? 120 : 45); if (n.beats) beep(); return; }
+    if (ph.beats) { const b = Math.floor(pl.el / ph.beatMs); if (b > pl.lastBeat && b < ph.beats) { pl.lastBeat = b; beep(); } }
+  }
+  const ease = t => t * t * (3 - 2 * t);
+  function circle() { const ph = pl.plan[pl.i], p = Math.min(1, pl.el / ph.ms);
+    switch (ph.k) { case 'in': return .42 + .58 * ease(p); case 'hold': return 1; case 'out': return 1 - .58 * ease(p); case 'holdOut': return .42;
+      case 'pump': { const bp = (pl.el % ph.beatMs) / ph.beatMs; return .55 + .3 * Math.min(1, bp * 2.5); }
+      case 'bellows': { const bp = (pl.el % ph.beatMs) / ph.beatMs; return bp < .5 ? .45 + .55 * ease(bp * 2) : 1 - .55 * ease((bp - .5) * 2); }
+      case 'rest': return .62 + .06 * Math.sin(pl.el / 1000 * Math.PI / 2); default: return .5; } }
+  function frame(now) {
+    if (!pl) return; const dt = Math.min(100, now - last); last = now; tick(dt); if (!pl) return;
+    const cv = $('bCv'), r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(r.width * d)) { cv.width = Math.round(r.width * d); cv.height = cv.width; }
+    const g = cv.getContext('2d'), W = cv.width, R = W / 2, c = circle(); g.clearRect(0, 0, W, W);
+    g.fillStyle = '#0b0c1c'; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 2; g.beginPath(); g.arc(R, R, R - 2, 0, 7); g.stroke();
+    const gr = g.createRadialGradient(R, R, 0, R, R, R * c); gr.addColorStop(0, 'rgba(127,216,255,.9)'); gr.addColorStop(1, 'rgba(58,91,217,.35)');
+    g.fillStyle = gr; g.beginPath(); g.arc(R, R, R * c, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(R, R, R * .42, 0, 7); g.stroke();
+    const ph = pl.plan[pl.i], h = H();
+    $('bCue').textContent = h ? ph.hi : ph.en;
+    $('bNum').textContent = ph.beats ? String(ph.beats - Math.floor(pl.el / ph.beatMs)) : String(Math.max(1, Math.ceil((ph.ms - pl.el) / 1000)));
+    const rem = Math.max(0, Math.round((pl.total - pl.played) / 1000)); $('bLeft').textContent = T('बाकी ', 'Left ') + Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0');
+    raf = requestAnimationFrame(frame);
+  }
+  leaveHooks.breath = () => { if (pl) { hush(); stop(); } };
+  return { open() { paintText(); stop(); } };
+})();
+
+// ===== start =====
+paintText();
+{ const h = (location.hash || '').slice(1); go(['asana', 'surya', 'zhan', 'breath', 'history'].includes(h) ? h : 'home'); }
+</script>
+</body>
+</html>
