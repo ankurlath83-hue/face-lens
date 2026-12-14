@@ -1,7 +1,7 @@
 // YogaPro + TaiChiPro offline cache. Bump VER when the apps change.
-const VER = 'yoga-v2';
+const VER = 'yoga-v3';
 const CORE = ['./', './index.html', './YogaPro.html', './TaiChiPro.html', './yogapro.webmanifest', './taichipro.webmanifest',
-  './yogapro-192.png', './yogapro-512.png', './taichipro-192.png', './taichipro-512.png'];
+  './yoga.webmanifest', './yoga-192.png', './yoga-512.png', './yogapro-192.png', './yogapro-512.png', './taichipro-192.png', './taichipro-512.png'];
 const RUNTIME = /cdn\.jsdelivr\.net\/npm\/@mediapipe|storage\.googleapis\.com\/mediapipe-models|fonts\.(googleapis|gstatic)\.com/;
 self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

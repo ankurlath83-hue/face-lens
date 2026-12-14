@@ -1,0 +1,54 @@
+{
+ "name": "Yoga & Tai Chi — YogaPro · TaiChiPro",
+ "short_name": "Yoga",
+ "description": "YogaPro and TaiChiPro camera coaches",
+ "id": "./index.html",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0F1024",
+ "theme_color": "#0F1024",
+ "lang": "hi",
+ "icons": [
+  {
+   "src": "yoga-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "yoga-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "yoga-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "YogaPro",
+   "url": "./YogaPro.html",
+   "icons": [
+    {
+     "src": "yogapro-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "TaiChiPro",
+   "url": "./TaiChiPro.html",
+   "icons": [
+    {
+     "src": "taichipro-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
+}
