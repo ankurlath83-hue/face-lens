@@ -1,0 +1,33 @@
+{
+ "name": "YogaPro — Yoga Coach",
+ "short_name": "YogaPro",
+ "description": "Camera yoga coach: asanas, Surya Namaskar, pranayama, japa",
+ "id": "./YogaPro.html",
+ "start_url": "./YogaPro.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0F1024",
+ "theme_color": "#0F1024",
+ "lang": "hi",
+ "icons": [
+  {
+   "src": "yogapro-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "yogapro-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "yogapro-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

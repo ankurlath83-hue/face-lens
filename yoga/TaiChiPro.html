@@ -9,6 +9,8 @@
 <title>TaiChiPro</title>
 <meta name="description" content="TaiChiPro — tai chi with live posture scoring, a hands-free guided form, a flow and balance meter, Zhan Zhuang standing and qigong breathing. Runs in the browser; nothing leaves your device.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%230D1A1A'/%3E%3Ccircle cx='54' cy='54' r='32' fill='%23F4EFE6'/%3E%3Cpath d='M54 22a32 32 0 0 1 0 64a16 16 0 0 1 0-32a16 16 0 0 0 0-32z' fill='%2317202A'/%3E%3Ccircle cx='54' cy='38' r='5' fill='%23F4EFE6'/%3E%3Ccircle cx='54' cy='70' r='5' fill='%2317202A'/%3E%3C/svg%3E">
+<link rel="manifest" href="taichipro.webmanifest">
+<link rel="apple-touch-icon" href="taichipro-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Hind:wght@400;600;700&display=swap" rel="stylesheet">
 <style>/* VOICE: unhurried, like a park at dawn. IDEA: an ink-wash scroll — dark ink ground, jade and rice-paper. PICTURE: the live stage, the breath circle, the yin-yang.
@@ -119,7 +121,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-off
   <div class="home">
     <div class="hrow">
       <div><h1>TaiChiPro</h1><div class="greet" id="greet"></div></div>
-      <div class="hbtns"><button class="pill" id="hMusic">🎵</button><button class="pill" id="hVoice">🔊</button><button class="pill" id="hLang">हिंदी</button></div>
+      <div class="hbtns"><button class="pill on" id="hInstall" hidden data-t="📲 इंस्टॉल|📲 Install"></button><button class="pill" id="hMusic">🎵</button><button class="pill" id="hVoice">🔊</button><button class="pill" id="hLang">हिंदी</button></div>
     </div>
     <div class="todayCard">
       <div><small data-t="आज|Today"></small><b><span id="hMin">0</span> <span data-t="मिनट|min"></span></b></div>
@@ -570,6 +572,15 @@ const Music = (() => {
   return {set};
 })();
 
+// ---- installable app + offline: service worker (only on the real https site) ----
+let installEvt = null;
+if ('serviceWorker' in navigator && !SANDBOXED) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const b = $('hInstall'); if (b) b.hidden = false; });
+window.addEventListener('appinstalled', () => { installEvt = null; const b = $('hInstall'); if (b) b.hidden = true; toast(T('ऐप इंस्टॉल हो गया 🙏', 'App installed 🙏')); });
+document.addEventListener('click', async e => { if (e.target.closest('#hInstall') && installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (_) {} installEvt = null; $('hInstall').hidden = true; } });
+
 // ===== Tai chi moves, hands-free guided form and Zhan Zhuang: live camera, MediaPipe pose tracking, scoring, ghost, flow + stillness meters, voice =====
 const Asana = (() => {
   const BONES = [[11,12],[23,24],[11,23],[12,24],[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
@@ -579,6 +590,8 @@ const Asana = (() => {
   const BREATH_EN = SURYA.map(s => s[2]), BREATH_HI = SURYA.map(s => s[3]), N = SURYA.length;
   const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20';
   const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
+  const MODEL_LITE = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
+  let slowSince = 0;   // for switching to Fast mode by itself on slow phones
 
   const video = $('video'), cv = $('cv'), g = cv.getContext('2d');
   let landmarker = null, loading = null, stream = null, mirror = true, raf = 0, last = 0, lastVideoT = -1, joints = null, fps = 0, lastDet = 0;
@@ -618,7 +631,7 @@ const Asana = (() => {
     loading = (async () => {
       const vis = await import(VISION + '/vision_bundle.mjs');
       const files = await vis.FilesetResolver.forVisionTasks(VISION + '/wasm');
-      const make = d => vis.PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetPath: MODEL, delegate: d}, runningMode: 'VIDEO', numPoses: 1,
+      const make = d => vis.PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetPath: S.fast ? MODEL_LITE : MODEL, delegate: d}, runningMode: 'VIDEO', numPoses: 1,
         minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5});
       try { landmarker = await make('GPU'); } catch (e) { landmarker = await make('CPU'); }
       return landmarker;
@@ -846,6 +859,10 @@ const Asana = (() => {
       if (flow) flowTick(res, dt, now); else if (!quietSurya && !zhan) coach(res, holdSec, now, false);
     }
     if (now - uiAt > 120) { ui(res); uiAt = now; }
+    // Slow phone? After 6 s under 12 fps, switch to the lighter tracker once (unless the user chose a mode).
+    if (landmarker && !S.fast && !S.speedChosen && fps && joints !== undefined) {
+      if (fps < 12) { if (!slowSince) slowSince = now; if (now - slowSince > 6000) { slowSince = 0; switchTracker(true, true); } } else slowSince = 0;
+    }
   }
 
   // ---------- flow (smoothness) + stillness ----------
@@ -880,6 +897,23 @@ const Asana = (() => {
     if (!ok) coach(res, 0, now, false); else coach(res, 0, now, true);
   }
 
+  async function switchTracker(fast, auto) {
+    S.fast = fast; if (!auto) S.speedChosen = true; saveS();
+    const old = landmarker; landmarker = null; loading = null; fps = 0; lastDet = 0;
+    try { old && old.close(); } catch (e) {}
+    try { await loadTracker(); } catch (e) {}
+    if (auto) toast(T('धीमे फ़ोन के लिए तेज़ मोड चालू किया', 'Switched to Fast mode for this phone'));
+  }
+  function tips(force) {
+    if (S.tipSeen && !force) return;
+    const h = H();
+    sheet(`<h2 style="margin:0 0 8px">${T('शुरू करने से पहले', 'Before you start')}</h2>
+      <ul style="padding-left:20px;margin:0;display:grid;gap:8px">
+      ${(h ? ['फ़ोन को 2–3 मीटर दूर, कमर की ऊंचाई पर खड़ा रखें (किसी चीज़ से टिकाकर)।', 'सिर से पैर तक पूरा शरीर फ्रेम में आना चाहिए।', 'हर मुद्रा बताती है — कैमरे की ओर मुँह करें या बगल से।', 'ज़मीन वाली मुद्राओं के लिए फ़ोन आड़ा (landscape) रखें।', 'अच्छी रोशनी में अभ्यास करें; पीछे खिड़की की तेज़ रोशनी न हो।', 'वीडियो फ़ोन से बाहर नहीं जाता — सब यहीं होता है।']
+          : ['Stand the phone 2–3 m away at about waist height (lean it on something).', 'Fit your whole body, head to feet, in the frame.', 'Each posture says whether to face the camera or stand sideways.', 'For floor postures, turn the phone sideways (landscape).', 'Practise in good light, not with a bright window behind you.', 'Video never leaves the phone — everything happens here.']).map(t => `<li>${t}</li>`).join('')}</ul>
+      <button class="go" data-tip="ok" style="margin-top:14px">${T('समझ गया', 'Got it')}</button>`, b => { if (b.dataset.tip) { S.tipSeen = true; saveS(); closeSheet(); } });
+  }
+
   // ---------- settings ----------
   async function openSettings() {
     let cams = []; try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) {}
@@ -892,6 +926,7 @@ const Asana = (() => {
       <div class="lab">${T('दिखाएँ', 'Show')}</div><div class="row"><button class="pill ${S.ghost ? 'on' : ''}" data-s="ghost">👻 ${T('घोस्ट', 'Ghost')}</button><button class="pill ${S.checks ? 'on' : ''}" data-s="checks">✓ ${T('जाँच सूची', 'Checklist')}</button><button class="pill ${mirror ? 'on' : ''}" data-s="mirror">⇋ ${T('आईना', 'Mirror')}</button></div>
       <div class="lab">${T('कैमरा', 'Camera')}</div><div class="row" style="flex-wrap:wrap">${cams.map((d, i) => `<button class="pill ${(cur.deviceId === d.deviceId) ? 'on' : ''}" data-cam="${esc(d.deviceId)}">${esc(lab(d, i))}</button>`).join('') || `<span class="meta">${T('कोई कैमरा नहीं मिला', 'No camera found')}</span>`}</div>
       ${zooms.length > 1 ? `<div class="lab">Zoom</div><div class="row">${zooms.map(z => `<button class="pill ${Math.abs((cur.zoom || 1) - z) < .05 ? 'on' : ''}" data-zoom="${z}">${z}×</button>`).join('')}</div>` : ''}
+      <div class="lab">${T('ट्रैकर', 'Tracker')}</div><div class="row"><button class="pill ${!S.fast ? 'on' : ''}" data-s="acc">🎯 ${T('सटीक', 'Accurate')}</button><button class="pill ${S.fast ? 'on' : ''}" data-s="fast">⚡ ${T('तेज़', 'Fast')}</button><button class="pill" data-s="tips">💡 ${T('सुझाव', 'Tips')}</button></div>
       <div class="lab">${T('या रिकॉर्ड किया वीडियो', 'Or a recorded video')}</div>${fileBtn()}
       <p class="meta">${fps ? fps.toFixed(0) + ' fps · ' : ''}${video.videoWidth}×${video.videoHeight}</p>
       <button class="go" data-s="close">${T('बंद करें', 'Done')}</button>`, async b => {
@@ -901,6 +936,8 @@ const Asana = (() => {
       if (s === 'checks') { S.checks = !S.checks; saveS(); }
       if (s === 'mirror') { mirror = !mirror; S.mirror = mirror; saveS(); }
       if (s === 'close') { closeSheet(); return; }
+      if (s === 'acc' || s === 'fast') { closeSheet(); await switchTracker(s === 'fast', false); toast(s === 'fast' ? T('⚡ तेज़ मोड', '⚡ Fast mode') : T('🎯 सटीक मोड', '🎯 Accurate mode')); return; }
+      if (s === 'tips') { tips(true); return; }
       if (b.dataset.cam) { S.camId = b.dataset.cam; S.mirror = null; saveS(); closeSheet(); joints = null; await startCamera(); return; }
       if (b.dataset.zoom && track) { try { await track.applyConstraints({advanced: [{zoom: +b.dataset.zoom}]}); } catch (e) {} }
       openSettings();
@@ -923,7 +960,7 @@ const Asana = (() => {
       if (!zhan && !surya) cat = BYID[poseId].cat;
       if (S.music) Music.set(true);
       resetPose(); paintText(); renderPanel(); thumbFor = null;
-      cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); boot();
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); boot(); setTimeout(() => tips(false), 600);
     },
   };
 })();
