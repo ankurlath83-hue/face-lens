@@ -1,5 +1,5 @@
 // YogaPro + TaiChiPro offline cache. Bump VER when the apps change.
-const VER = 'yoga-v3';
+const VER = 'yoga-v4';
 const CORE = ['./', './index.html', './YogaPro.html', './TaiChiPro.html', './yogapro.webmanifest', './taichipro.webmanifest',
   './yoga.webmanifest', './yoga-192.png', './yoga-512.png', './yogapro-192.png', './yogapro-512.png', './taichipro-192.png', './taichipro-512.png'];
 const RUNTIME = /cdn\.jsdelivr\.net\/npm\/@mediapipe|storage\.googleapis\.com\/mediapipe-models|fonts\.(googleapis|gstatic)\.com/;
