@@ -20,7 +20,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .stone header{background:var(--sun);margin:0 -28px 14px;padding:52px 28px 14px;text-align:center}
 .stone h1{font-size:36px;line-height:1.05;margin:0}
 .stone ol{padding-left:22px;margin:12px 0}.stone li{margin:5px 0}
-.stone select{min-height:44px;padding:0 8px;width:100%;display:block;background:#f1f1ef;color:var(--ink);border:1px solid #b9babc;border-radius:8px}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:15px;font-weight:700}
+.stone select{min-height:44px;padding:0 8px;width:100%;display:block;background:#f1f1ef;color:var(--ink);border:1px solid #b9babc;border-radius:8px}.wide{grid-column:1/-1}.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.trio button{padding:10px 4px}
+summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}summary::before{content:"+";width:1.2em;font-size:22px}details[open] summary::before{content:"\2212"}
+.stone h2{font-size:18px;margin:18px 0 8px}.low .stone{margin-top:40vh}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid #dcdcda}.item b{display:block}.item span{font-size:15px}.item button{width:auto;margin:0;min-width:104px}
+.item i{display:inline-block;width:22px;height:7px;border-radius:4px;background:#d3d4d3;margin-right:4px}.item i.on{background:#b47c00}button:disabled{opacity:.5;cursor:default}
+.dots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.dots button{margin:0;padding:4px;min-height:64px;background:#f1f1ef;color:var(--ink);font-size:13px;border:3px solid transparent}.dots button.on{border-color:var(--ink)}.dots em{display:block;height:26px;border-radius:6px;margin-bottom:4px}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:130px}#week div{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13px}#week i{display:block;background:var(--sun);border-radius:5px 5px 0 0;min-height:2px}
+#rows div{border-top:1px solid #dcdcda;padding:8px 0;font-size:15px}#rows b{display:block}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:15px;font-weight:700}
 .stone button{width:100%;margin-top:10px}.stone p{margin:10px 0}
 #msg{color:#a51d13;font-weight:700}#msg:empty{display:none}
 #cam{position:fixed;z-index:2;overflow:hidden;background:#000;border-radius:12px;left:12px;bottom:12px;width:27vmin;height:36vmin;transition:all .5s}
@@ -55,6 +63,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}dt{font-siz
 <button class="alt" id="set">Settings</button><div id="prompt" aria-live="polite"></div><div id="stats"></div></div>
 <div class="sheet" id="start"><section class="stone">
 <header><h1>Cycle ride</h1></header>
+<details id="how"><summary>How to play</summary>
 <ol>
 <li>Prop the phone at waist height, screen facing you.</li>
 <li>Stand 2 metres back on a clear floor, in shoes.</li>
@@ -62,20 +71,31 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}dt{font-siz
 <li>Hop over potholes and speed breakers. Raise both hands to brake. Bend low to go faster.</li>
 <li>Collect coins. Dodge everything else.</li>
 </ol>
+</details>
 <div class="pick">
 <label>Area<select id="area"><option value="tour">Tour of all four</option><option value="village">Village</option><option value="highway">Highway</option><option value="ghat">Ghat</option><option value="city">Night city</option></select></label>
 <label>Time of day<select id="time"><option value="own">Suits the area</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="evening">Evening</option><option value="night">Night</option></select></label>
 <label>Ride length<select id="len"><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="2000">2 km</option><option value="4000">4 km</option><option value="0">Endless</option></select></label>
-<label>Traffic<select id="traffic"><option value="quiet">Quiet</option><option value="normal" selected>Normal</option><option value="busy">Busy</option></select></label></div>
+<label>Traffic<select id="traffic"><option value="quiet">Quiet</option><option value="normal" selected>Normal</option><option value="busy">Busy</option></select></label>
+<label class="wide">Race against<select id="race"><option value="best">My best ride (ghost)</option><option value="10">Pace rider, 10 km/h</option><option value="15">Pace rider, 15 km/h</option><option value="20">Pace rider, 20 km/h</option><option value="25">Pace rider, 25 km/h</option><option value="off">Nobody</option></select></label></div>
 <button class="go" id="bcam">Start ride</button>
+<div class="trio"><button class="alt" id="bgar">Garage</button><button class="alt" id="blog">My rides</button><button class="alt" id="btv">TV mode</button></div>
 <button class="alt" id="bdemo">Watch the demo rider</button>
+<p id="tvmsg" role="status" hidden></p>
 <p id="msg" role="alert"></p>
 <p>Video stays on this phone. Stop if you feel pain or dizziness.</p>
 </section></div>
+<div class="sheet low" id="garage" hidden><section class="stone">
+<header><h1>Garage</h1></header><p><strong id="purse"></strong> Ride with the camera to earn more.</p><div id="shop"></div>
+<h2>Bike colour</h2><div class="dots" id="paints"></div><h2>Jersey colour</h2><div class="dots" id="shirts"></div>
+<button class="go" id="gback">Done</button></section></div>
+<div class="sheet" id="log" hidden><section class="stone">
+<header><h1>My rides</h1></header><dl id="tot"></dl><h2>Last 7 days</h2><div id="week"></div><h2>Recent rides</h2><div id="rows"></div>
+<button class="go" id="lback">Done</button><button class="alt" id="lclear">Clear ride history</button></section></div>
 <div class="sheet" id="end" hidden><section class="stone">
-<header><h1>Ride complete</h1></header>
+<header><h1 id="endh">Ride complete</h1></header>
 <dl id="sum"></dl><p id="best"></p>
-<button class="go" id="again">Ride again</button><button class="alt" id="home">Back to start</button>
+<button class="go" id="again">Ride again</button><button class="alt" id="egar">Garage</button><button class="alt" id="home">Back to start</button>
 </section></div>
 <section id="panel" hidden>
 <label>Pedal sensitivity<input id="sPedal" type="range" min="0.5" max="2" step="0.1" value="1"></label>
@@ -394,12 +414,12 @@ function world(dt){if(!ride?.go)return;spawn();ghost=Math.max(0,ghost-dt);const 
       if(Math.abs(o.s-b.s)<L&&du<W&&!ghost){o.done=true;b.v=0;b.push=(b.u<=o.u?-1:1)*(W+.35-du);if(o.type==='cow'){o.walk=(o.u<b.u?-1:1)*1.9;o.face=-Math.sign(o.walk)*Math.PI/2;sfx('moo');bump('Cow!')}else bump(o.name+'!')}
       else if(o.s<b.s-L){o.done=true;if(du<2.4&&!ghost){ride.dodges++;points(15,'Good dodge')}}}
     else if(o.s<=b.s&&o.s>ps-.01){o.done=true;const kmh=b.v;
-      if(o.type==='hole'){if(du<.72){if(b.air>.1){ride.jumps++;points(50,o.name+' jump')}else if(!ghost){b.v*=.45;b.vy=1.3;b.air=.001;bump(o.name+'!')}}else if(du<1.5)points(10,'Dodged')}
-      else if(b.air>.12){ride.jumps++;points(40,'Clean jump')}else if(kmh<16)points(20,'Slow and safe');else if(!ghost){b.v*=.55;b.vy=1.9;b.air=.001;bump('Speed breaker!')}}
+      if(o.type==='hole'){if(du<.72){if(b.air>.1){ride.jumps++;points(50,o.name+' jump')}else if(!ghost){b.v*=.45+.14*gar.springs;b.vy=1.3;b.air=.001;bump(o.name+'!')}}else if(du<1.5)points(10,'Dodged')}
+      else if(b.air>.12){ride.jumps++;points(40,'Clean jump')}else if(kmh<16)points(20,'Slow and safe');else if(!ghost){b.v*=.55+.11*gar.springs;b.vy=1.9;b.air=.001;bump('Speed breaker!')}}
     else if(o.s<b.s-2)o.done=true}
   if(b.push){const m=b.push*Math.min(1,dt*7);b.u+=m;b.push-=m;if(Math.abs(b.push)<.02)b.push=0}
   obs=obs.filter(o=>o.s>b.s-9&&(o.type==='arch'||Math.abs(o.u)<7)||(scene.remove(o.m),false));
-  let n=0;coins=coins.filter(c=>{if(c.s<b.s-3)return false;if(!ride.done&&c.s-b.s<.55&&c.s-ps>-.55&&Math.abs(c.u-b.u)<.75&&Math.abs(c.y-.85-b.air)<.85){ride.coins++;ride.chain++;const m=Math.min(5,1+Math.floor(ride.chain/10));if(m>ride.mult)notice(`Coins times ${m}!`,1.2);ride.mult=m;ride.score+=10*m;sfx('coin');return false}
+  let n=0;coins=coins.filter(c=>{if(c.s<b.s-3)return false;if(!ride.done&&c.s-b.s<.55&&c.s-ps>-.55&&Math.abs(c.u-b.u)<.75+.28*gar.magnet&&Math.abs(c.y-.85-b.air)<.85){ride.coins++;ride.chain++;const m=Math.min(5,1+Math.floor(ride.chain/10));if(m>ride.mult)notice(`Coins times ${m}!`,1.2);ride.mult=m;ride.score+=10*m;sfx('coin');return false}
     if(n<120){at(c.s,c.u,V);V.y=cy(c.s)+c.y;E.set(0,simT*3.2+c.s*.4,0);coinM.setMatrixAt(n++,M.compose(V,Q.setFromEuler(E),S.setScalar(1)))}return true});
   coinM.count=n;coinM.instanceMatrix.needsUpdate=true;
   $('score').textContent=ride.score;$('mult').textContent=`${ride.coins} coins${ride.mult>1?`, x${ride.mult}`:''}`}
@@ -432,27 +452,49 @@ function sfx(k){if(!ac||ac.state!=='running'||!$('sound').checked)return;
   else if(k==='moo'){tone(190,120,0,.8,'sawtooth',.13)}
   else if(k==='win')[523,659,784,1047].forEach((f,i)=>tone(f,f,i*.14,.3,'triangle',.24))}
 
+// ---------- Garage: coins buy upgrades and colours ----------
+const PAINT=[['Red','#c9252c'],['Blue','#1f5fc4'],['Green','#1f8f52'],['Gold','#d99a10'],['Black','#24262b']],SHIRT=[['Blue','#1f6fb2'],['Orange','#ea6a1c'],['White','#eceae2'],['Pink','#d93d7c'],['Green','#2c9a5a']],COLCOST=100,COST=[150,350,700];
+const UPS=[['tyres','Grip tyres','Easier bends, less slowing off the road'],['gears','Better gears','More speed from every step'],['springs','Suspension','Lose less speed on potholes and bumps'],['magnet','Coin magnet','Collect coins from further away']];
+const gar=Object.assign({coins:0,tyres:0,gears:0,springs:0,magnet:0,paint:0,shirt:0,ownP:[0],ownS:[0]},store('cycleGarage')||{});const saveGar=()=>store('cycleGarage',gar);
+function dress(){mRed.color.set(PAINT[gar.paint][1]);mShirt.color.set(SHIRT[gar.shirt][1])}dress();
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+function drawGarage(){$('purse').textContent=`You have ${gar.coins} coins.`;
+  $('shop').replaceChildren(...UPS.map(([k,n,d])=>{const w=el('div',null,'item'),t=el('div'),lv=gar[k],bt=el('button',lv>2?'Full':`${COST[lv]} coins`,'go');t.append(el('b',n),el('span',d),el('br'));for(let i=0;i<3;i++)t.append(el('i',null,i<lv?'on':''));t.lastChild.parentNode.setAttribute('aria-label',`${n}, level ${lv} of 3`);
+    bt.disabled=lv>2||gar.coins<COST[lv];bt.onclick=()=>{if(gar[k]>2||gar.coins<COST[gar[k]])return;gar.coins-=COST[gar[k]];gar[k]++;saveGar();audio();sfx('win');drawGarage()};w.append(t,bt);return w}));
+  for(const[id,list,cur,own]of[['paints',PAINT,'paint','ownP'],['shirts',SHIRT,'shirt','ownS']])$(id).replaceChildren(...list.map(([n,c],i)=>{const has=gar[own].includes(i),bt=el('button',null,gar[cur]===i?'on':''),e=el('em');e.style.background=c;bt.append(e,has?n:`${COLCOST} coins`);bt.setAttribute('aria-label',has?n:`${n}, ${COLCOST} coins`);bt.disabled=!has&&gar.coins<COLCOST;
+    bt.onclick=()=>{if(!has){if(gar.coins<COLCOST)return;gar.coins-=COLCOST;gar[own].push(i)}gar[cur]=i;saveGar();dress();drawGarage()};return bt}))}
+// ---------- Ghost: a see-through rider replaying your best ride, or keeping a set pace ----------
+const ghM=new T.MeshBasicMaterial({color:'#8fe3ff',transparent:true,opacity:.4,depthWrite:false}),ghR=new T.Group(),ghL=leanG.clone(true),srcN=[],ghN=[];leanG.traverse(o=>srcN.push(o));ghL.traverse(o=>{ghN.push(o);if(o.isMesh){o.material=ghM;o.castShadow=false}});ghR.add(ghL);ghR.visible=false;scene.add(ghR);
+let rv=null;const keyOf=l=>l+$('traffic').value+(AREA==='village'?'':AREA);
+function pickRival(m,len){rv=null;ghR.visible=false;const k=$('race').value;if(k==='off')return;if(k!=='best'){rv={name:'Pace rider',kmh:+k};return}
+  if(m!=='cam'||!len)return;const g=store('cycleGhost:'+keyOf(len));if(g?.p?.length>8)rv={name:'Ghost',p:g.p,t:g.t}}
+function rival(t){if(rv.p){const n=rv.p.length/2-1,f=Math.min(n,t/.25),i=Math.min(n-1,Math.floor(f)),q=f-i,a=rv.p;return{s:(a[i*2]+(a[i*2+2]-a[i*2])*q)/10,u:(a[i*2+1]+(a[i*2+3]-a[i*2+1])*q)/10}}
+  const v=rv.kmh/3.6;return{s:v*Math.max(0,t-v/2.4),u:1.3}}
+function placeRival(){const on=rv&&ride?.go;ghR.visible=!!on;if(!on)return;const g=rv.now=rival(ride.t),gap=g.s-b.s;if(ride.len)g.s=Math.min(g.s,ride.len+12);if(gap<-12||gap>260){ghR.visible=false;return}
+  at(g.s,g.u,V);ghR.position.set(V.x,cy(g.s)+.02,V.z);ghR.rotation.set(Math.atan(d1(cy,g.s)),-Math.atan(d1(cx,g.s)),0,'YXZ');for(let i=1;i<srcN.length;i++){ghN[i].position.copy(srcN[i].position);ghN[i].quaternion.copy(srcN[i].quaternion);ghN[i].scale.copy(srcN[i].scale)}
+  ghM.opacity=Math.min(.5,.1+Math.abs(gap)*.12+(gap>0?.1:0))}
+function raceTalk(){if(!rv?.now||ride.t<4)return;const gap=b.s-rv.now.s,side=gap>2?1:gap<-2?-1:0;if(side&&side!==ride.side){if(ride.side)notice(side>0?`You passed the ${rv.name.toLowerCase()}!`:`The ${rv.name.toLowerCase()} passed you`,1.8);ride.side=side}}
 // ---------- Ride ----------
 const ctl=new BodyControl(),b={};let mode='',run=0,simT=0,said='',ride=null,laid=1e9,nextKm=0;
 function resetBike(){Object.assign(b,{s:0,u:-1.2,v:0,lean:0,duck:0,air:0,vy:0,ph:0,roll:0,shake:0,push:0});laid=1e9}
 resetBike();
 const cv=$('v'),sk=$('sk'),g2=sk.getContext('2d');
-let sens=store('cycleM4')||store('cycleM3')||store('cycleM2')||store('cycleSens')||{};for(const k of['sPedal','sSteer','sJump','gfx','len','traffic','area','time'])if(sens[k])$(k).value=sens[k];if('voice'in sens)$('voice').checked=sens.voice;if('sound'in sens)$('sound').checked=sens.sound;if('music'in sens)$('music').checked=sens.music;
-function readSens(){ctl.sens={pedal:+$('sPedal').value,steer:+$('sSteer').value,jump:+$('sJump').value};const o={voice:$('voice').checked,sound:$('sound').checked,music:$('music').checked};for(const k of['sPedal','sSteer','sJump','gfx','len','traffic','area','time'])o[k]=$(k).value;store('cycleM4',o)}
-readSens();['sPedal','sSteer','sJump','voice','sound','music','len','traffic','area','time'].forEach(i=>$(i).addEventListener('input',readSens));
+let sens=store('cycleM5')||store('cycleM4')||store('cycleM3')||store('cycleM2')||store('cycleSens')||{};for(const k of['sPedal','sSteer','sJump','gfx','len','traffic','area','time','race'])if(sens[k])$(k).value=sens[k];if('voice'in sens)$('voice').checked=sens.voice;if('sound'in sens)$('sound').checked=sens.sound;if('music'in sens)$('music').checked=sens.music;
+function readSens(){ctl.sens={pedal:+$('sPedal').value,steer:+$('sSteer').value,jump:+$('sJump').value};const o={voice:$('voice').checked,sound:$('sound').checked,music:$('music').checked};for(const k of['sPedal','sSteer','sJump','gfx','len','traffic','area','time','race'])o[k]=$(k).value;store('cycleM5',o)}
+readSens();['sPedal','sSteer','sJump','voice','sound','music','len','traffic','area','time','race'].forEach(i=>$(i).addEventListener('input',readSens));
 function talk(s){if($('voice').checked&&mode==='cam'&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(s))}}
 function say(s,voice=true){if(s===said)return;said=s;$('prompt').textContent=s;if(s&&voice)talk(s)}
 let toast=0;const notice=(s,sec=2.2)=>{say(s);toast=sec};
 function physics(dt){const o=ctl.out,on=mode&&!ride?.done,cad=on?o.cadence:0;
   b.lean+=((on?o.steer:0)-b.lean)*(1-Math.exp(-dt*9));b.duck+=((o.crouch&&on?1:0)-b.duck)*(1-Math.exp(-dt*8));
   const slope=d1(cy,b.s),off=Math.abs(b.u)>HALF-.2&&b.air<=0;
-  const goal=cad*.19*(1+.2*b.duck);
+  const goal=cad*.19*(1+.2*b.duck)*(1+.04*gar.gears);
   b.v+=((goal>b.v?(goal-b.v)*.85:(goal-b.v)*(.28-.1*b.duck))-slope*21*(b.v>.5||slope<0?1:0)*(mode?1:0))*dt;
-  if(o.brake&&on||ride?.done)b.v-=26*dt;if(off)b.v-=b.v*.7*dt;
+  if(o.brake&&on||ride?.done)b.v-=26*dt;if(off)b.v-=b.v*(.7-.15*gar.tyres)*dt;
   b.v=Math.max(0,Math.min(60,b.v));const ms=b.v/3.6,m=d1(cx,b.s);
   b.s+=ms*dt/Math.hypot(1,m);b.roll+=ms*dt/.354;if(cad)b.ph+=cad/60*Math.PI*dt;
   // bends push the bike outwards, so the rider has to lean into them
-  b.u+=(b.lean*3.6*Math.min(1,ms/3)-d2(cx,b.s)*ms*ms*1.5)*dt;b.u=Math.max(-4.9,Math.min(4.9,b.u));
+  b.u+=(b.lean*(3.6+.15*gar.tyres)*Math.min(1,ms/3)-d2(cx,b.s)*ms*ms*(1.5-.2*gar.tyres))*dt;b.u=Math.max(-4.9,Math.min(4.9,b.u));
   b.shake=off?Math.min(1,ms/4):0;
   if(b.air>0||b.vy>0){b.air+=b.vy*dt;b.vy-=9.8*dt;if(b.air<=0)b.air=b.vy=0}}
 function rules(dt){const o=ctl.out;if(!mode||!ride)return;
@@ -461,7 +503,7 @@ function rules(dt){const o=ctl.out;if(!mode||!ride)return;
   if(o.state==='calibrating'){const n=Math.max(1,Math.ceil(5-o.calib*5));if(!o.calib)say('Stand still');else say(`Stand still ${n}`,n===5);return}
   if(!ride.go){ride.go=true;ride.steps0=o.steps;notice('March to pedal!',3)}
   if(ride.done){ride.wait-=dt;if(ride.wait<=0)finish();return}
-  if(b.v>1||ride.t)ride.t+=dt;ride.top=Math.max(ride.top,b.v);ride.steps=o.steps-ride.steps0;
+  if(b.v>1||ride.t)ride.t+=dt;ride.top=Math.max(ride.top,b.v);ride.steps=o.steps-ride.steps0;if(ride.len)while(ride.t>=ride.rec.length/2*.25)ride.rec.push(Math.round(b.s*10),Math.round(b.u*10));raceTalk();if(ride.t>=ride.rest){ride.rest+=600;notice('Ten minutes done. Rest if you need to.',4)}
   toast-=dt;const tip=ride.done?'':cue();
   const zn=zone(b.s);if(ride.zone!==zn){if(ride.zone!==undefined)notice(NAMES[zn],2.2);ride.zone=zn}
   if(b.s>=ride.next){notice(ride.next>=1000?`${ride.next/1000} kilometres`:`${ride.next} metres`);ride.next+=250}
@@ -469,7 +511,7 @@ function rules(dt){const o=ctl.out;if(!mode||!ride)return;
   else if(tip){say(tip);toast=.3}
   else if(toast<=0){if(Math.abs(b.u)>HALF-.2)notice(b.u>0?'Lean left':'Lean right',1);else if(b.v<1&&!o.brake)say('March to pedal!');else say('')}
   $('kmh').textContent=Math.round(b.v);const s=Math.floor(ride.t);
-  $('info').textContent=`${Math.floor(b.s)} m\n${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('bar').firstChild.style.width=ride.len?Math.min(100,b.s/ride.len*100)+'%':'0'}
+  $('info').textContent=`${Math.floor(b.s)} m\n${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`+(rv?.now&&ride.t>1?`\n${rv.name} ${Math.abs(Math.round(rv.now.s-b.s))} m ${rv.now.s>b.s?'ahead':'behind'}`:'');$('bar').firstChild.style.width=ride.len?Math.min(100,b.s/ride.len*100)+'%':'0'}
 const look=new T.Vector3(),eye=new T.Vector3();let snap=true;
 function place(dt){
   const row=Math.floor(b.s/STEP);if(row!==laid){laid=row;layGround(row);layProps((row-BACK)*STEP)}
@@ -477,7 +519,7 @@ function place(dt){
   root.rotation.set(Math.atan(sl)+(b.air>0?.12:0),-Math.atan(m)-b.lean*.1,0,'YXZ');leanG.rotation.z=-b.lean*.34+(ghost>1.4?Math.sin(simT*22)*.09*(ghost-1.4):0);root.visible=!(ghost>0&&ghost<1.6&&Math.sin(simT*30)>.45);poseRider(b);
   const portrait=cam.aspect<1,back=portrait?4.6:4.1;
   if(mode){at(b.s-back,b.u*.8,eye);eye.y=cy(b.s-back)+2.15+b.air*.3;at(b.s+9,b.u*.55,look);look.y=cy(b.s+9)+(portrait?.75:.9)}
-  else{const a=performance.now()/9000;eye.set(V.x+Math.cos(a)*4.2,cy(b.s)+1.5,V.z+Math.sin(a)*4.2);look.set(V.x,cy(b.s)+(portrait?-.1:.8),V.z)}
+  else{const a=performance.now()/9000;const g=!$('garage').hidden;eye.set(V.x+Math.cos(a)*(g?3.4:4.2),cy(b.s)+1.5,V.z+Math.sin(a)*(g?3.4:4.2));look.set(V.x,cy(b.s)+(g?-.35:portrait?-.1:.8),V.z)}
   const k=snap?1:1-Math.exp(-dt*7);if(!mode||snap)cam.position.copy(eye);else cam.position.lerp(eye,k),cam.position.z+=(eye.z-cam.position.z)*.5;snap=false;cam.up.set(Math.sin(b.lean*.05),1,0);cam.lookAt(look);
   const f=(portrait?66:54)+Math.min(14,b.v*.3);if(Math.abs(f-cam.fov)>.05){cam.fov=f;cam.updateProjectionMatrix()}
   light(b.s);scene.userData.sky.position.copy(cam.position);sunL.target.position.copy(root.position);sunL.position.copy(root.position).add(tmp.set(-22,26,-24))}
@@ -491,7 +533,7 @@ function demo(dt){dm.t+=dt;const t=dm.t,go=t>5.6&&ride?.go;let goal=-1.2,hop=fal
   const want=go?Math.max(-18,Math.min(18,((goal-b.u)*1.1+d2(cx,b.s+3)*(b.v/3.6)**2*.42)*13)):0;dm.lean+=(want-dm.lean)*Math.min(1,dt*7);
   const h=t-(dm.hop??-9),jump=h<.4;if(go)dm.ph+=dt*Math.PI*2.4;
   const p=demoPose({ph:dm.ph,step:go&&!jump?1:0,lean:dm.lean,up:jump?.07*Math.sin(h/.4*Math.PI):0});ctl.update(p,.75,t*1000+1);skeleton(p,.75)}
-function sim(dt){simT+=dt;if(mode==='demo')demo(dt);if(ctl.out.jump&&!ctl.used&&ride?.go){b.vy=3.3;b.air=.001;sfx('jump')}ctl.used=ctl.out.jump;physics(dt);world(dt);farTraffic(dt);rules(dt);place(dt);soundscape(dt)}
+let fake=false;function sim(dt){simT+=dt;if(mode==='demo'||fake)demo(dt);if(ctl.out.jump&&!ctl.used&&ride?.go){b.vy=3.3;b.air=.001;sfx('jump')}ctl.used=ctl.out.jump;physics(dt);world(dt);farTraffic(dt);rules(dt);place(dt);placeRival();soundscape(dt)}
 let prev=0,dpr=Math.min(2,devicePixelRatio||1),slow=0,paused=false,ms=16;
 function size(){const w=innerWidth,h=innerHeight,q=$('gfx').value;ren.setPixelRatio(q==='low'?Math.min(1,dpr):q==='high'?Math.min(2,devicePixelRatio||1):dpr);const sh=q!=='low';if(ren.shadowMap.enabled!==sh){ren.shadowMap.enabled=sh;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
   ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();snap=true;if(b.s!==undefined&&laid<1e9){place(0);ren.render(scene,cam)}}
@@ -533,16 +575,20 @@ let stream=null,lock=null,lastMode='cam';
 async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 function pickArea(){AREA=$('area').value;const l=+$('len').value;SEG=(l||2000)/4;LOOP=!l;fr.s=NaN;laid=1e9;snap=true}
 for(const i of['area','len','time'])$(i).addEventListener('input',()=>{if(!mode){b.s=$('area').value==='tour'?0:40;b.u=-1.2;pickArea()}});pickArea();
-function begin(m){pickArea();mode=lastMode=m;run++;ctl.reset();resetBike();dm={ph:0,t:0,lean:0};said='';toast=0;snap=true;paused=false;const len=+$('len').value;ride={len,next:250,t:0,top:0,steps:0,steps0:0,go:false,done:false,score:0,coins:0,chain:0,mult:1,jumps:0,dodges:0,bumps:0};clearWorld();audio();
-  $('start').hidden=$('end').hidden=$('panel').hidden=true;$('hud').hidden=$('cam').hidden=false;$('info').textContent='';$('msg').textContent='';document.body.classList.toggle('setup',m==='cam')}
+function begin(m){pickArea();mode=lastMode=m;run++;ctl.reset();resetBike();dm={ph:0,t:0,lean:0};said='';toast=0;snap=true;paused=false;const len=+$('len').value;ride={len,next:250,t:0,top:0,steps:0,steps0:0,go:false,done:false,score:0,coins:0,chain:0,mult:1,jumps:0,dodges:0,bumps:0,rec:[],rest:600,side:0};pickRival(m,len);clearWorld();audio();
+  $('start').hidden=$('end').hidden=$('panel').hidden=$('garage').hidden=$('log').hidden=true;$('hud').hidden=$('cam').hidden=false;$('info').textContent='';$('msg').textContent='';document.body.classList.toggle('setup',m==='cam')}
 function release(){stream?.getTracks().forEach(t=>t.stop());stream=null;cv.srcObject=null;lock?.release?.().catch(()=>{});lock=null}
-function stop(msg=''){mode='';run++;ride=null;paused=false;clearWorld();release();window.speechSynthesis?.cancel();ctl.reset();b.v=b.duck=b.air=b.vy=0;document.body.classList.remove('setup');for(const i of['hud','cam','panel','end'])$(i).hidden=true;$('start').hidden=false;$('msg').textContent=msg}
+function stop(msg=''){mode='';run++;ride=null;paused=false;clearWorld();release();window.speechSynthesis?.cancel();ctl.reset();b.v=b.duck=b.air=b.vy=0;document.body.classList.remove('setup');rv=null;ghR.visible=false;for(const i of['hud','cam','panel','end','garage','log'])$(i).hidden=true;$('start').hidden=false;$('msg').textContent=msg}
 function finish(){const r=ride,avg=r.t?b.s/r.t*3.6:0,fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`,was=mode;
   const rows=[['Score',r.score],['Coins',r.coins],['Distance',b.s>=1000?(b.s/1000).toFixed(2)+' km':Math.floor(b.s)+' m'],['Time',fmt(r.t)],['Average speed',avg.toFixed(1)+' km/h'],['Steps',r.steps],['Clean jumps',r.jumps],['Dodges',r.dodges],['Bumps',r.bumps]];
-  let note=was==='demo'?'Demo rides are not saved.':'';if(was==='cam'&&r.done&&r.len){const all=store('cycleScores')||{},key=r.len+$('traffic').value+(AREA==='village'?'':AREA),o=all[key]||{};
+  let note=was==='demo'?'Demo rides are not saved.':'';if(was==='cam'&&r.done&&r.len){const all=store('cycleScores')||{},key=keyOf(r.len),o=all[key]||{};
     note=[r.score>(o.score??-1)?(o.score==null?'First score saved for this ride.':`New best score! Your old best was ${o.score}.`):`Your best score is ${o.score}.`,o.t==null||r.t<o.t?(o.t==null?'':`New best time! Your old best was ${fmt(o.t)}.`):`Your best time is ${fmt(o.t)}.`].join(' ').trim();
     all[key]={score:Math.max(r.score,o.score??0),t:Math.min(r.t,o.t??1e9)};store('cycleScores',all)}
-  stop();$('sum').replaceChildren(...rows.map(([k,v])=>{const d=document.createElement('div'),t=document.createElement('dt'),x=document.createElement('dd');t.textContent=k;x.textContent=v;d.append(t,x);return d}));$('best').textContent=note;$('start').hidden=true;$('end').hidden=false}
+  if(was==='cam'){gar.coins+=r.coins;saveGar();if(r.coins)note+=` ${r.coins} coins added to your garage.`;
+    if(b.s>20){const log=store('cycleLog')||[];log.push({d:Date.now(),a:AREA,m:Math.round(b.s),t:Math.round(r.t),st:r.steps,sc:r.score});store('cycleLog',log.slice(-400))}
+    if(r.done&&r.len){const k='cycleGhost:'+keyOf(r.len),g=store(k);if(!g||r.t<g.t){r.rec.push(r.len*10,Math.round(b.u*10));store(k,{t:r.t,p:r.rec});note+=' Your ghost will ride this one next time.'}}}
+  if(rv?.now&&r.done){const g=rv.p?rv.t:r.len/(rv.kmh/3.6)+rv.kmh/3.6/2.4,d=g-r.t;note=`${d>=0?'You beat':'You lost to'} the ${rv.name.toLowerCase()} by ${Math.abs(d).toFixed(1)} seconds. `+note}
+  $('endh').textContent=r.done?'Ride complete':'Ride ended';stop();$('sum').replaceChildren(...rows.map(([k,v])=>{const d=document.createElement('div'),t=document.createElement('dt'),x=document.createElement('dd');t.textContent=k;x.textContent=v;d.append(t,x);return d}));$('best').textContent=note;$('start').hidden=true;$('end').hidden=false}
 async function startCam(){
   if(!navigator.mediaDevices?.getUserMedia){stop('The camera needs an https link. Open this page from your GitHub Pages address in Chrome.');return}
   $('bcam').disabled=true;$('bcam').textContent='Opening camera';
@@ -555,7 +601,23 @@ $('bcam').onclick=startCam;$('bdemo').onclick=()=>begin('demo');$('again').oncli
 $('set').onclick=()=>{$('panel').hidden=false};$('close').onclick=()=>{$('panel').hidden=true};
 $('recal').onclick=()=>{ctl.reset();if(ride)ride.go=false;dm.t=0;said='';$('panel').hidden=true};$('exit').onclick=()=>{ride&&ride.t>3?finish():stop()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='cam')wake()});addEventListener('pagehide',release);
-window.__t={zone,land,cx,scene,mix,lost0:()=>laid=1e9,get obs(){return obs},cue,put,holeG,humpG,cows,autoG,demoT:()=>dm,b,ctl,tr,sim,render:()=>ren.render(scene,cam),hold:x=>paused=x,get ride(){return ride},info:ren.info,cam};
+// ---------- Garage, ride history and TV screens ----------
+let from='start';const openS=(id,f)=>{from=f;$(f).hidden=true;$(id).hidden=false;$(id).scrollTop=0;snap=true};
+$('bgar').onclick=()=>{drawGarage();openS('garage','start')};$('egar').onclick=()=>{drawGarage();openS('garage','end')};$('gback').onclick=()=>{$('garage').hidden=true;$(from).hidden=false;snap=true};
+const km=m=>(m/1000).toFixed(m<10000?2:1)+' km',mins=t=>t<3600?`${Math.round(t/60)} min`:`${Math.floor(t/3600)} h ${Math.round(t%3600/60)} min`,day=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+function drawLog(){const L=store('cycleLog')||[],sum=k=>L.reduce((a,x)=>a+x[k],0),days=new Set(L.map(x=>day(x.d)));let run=0;const c=new Date();c.setHours(0,0,0,0);if(!days.has(c.getTime()))c.setDate(c.getDate()-1);while(days.has(c.getTime())){run++;c.setDate(c.getDate()-1)}
+  $('tot').replaceChildren(...[['Rides',L.length],['Distance',km(sum('m'))],['Riding time',mins(sum('t'))],['Steps',sum('st').toLocaleString()],['Days in a row',run]].map(([k,v])=>{const d=el('div');d.append(el('dt',k),el('dd',v));return d}));
+  const W=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-6+i);return{n:d.toLocaleDateString('en-IN',{weekday:'short'}),m:L.filter(x=>day(x.d)===d.getTime()).reduce((a,x)=>a+x.m,0)}}),mx=Math.max(1,...W.map(x=>x.m));
+  $('week').replaceChildren(...W.map(x=>{const d=el('div'),i=el('i');i.style.height=x.m/mx*78+'px';d.append(x.m?(x.m/1000).toFixed(1):'',i,x.n);return d}));
+  $('rows').replaceChildren(...(L.length?L.slice(-20).reverse().map(x=>{const d=el('div');d.append(el('b',`${x.a==='tour'?'Tour':NAMES[AREAS.indexOf(x.a)]}, ${km(x.m)}`),`${new Date(x.d).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}, ${mins(x.t)}, ${x.st} steps, score ${x.sc}`);return d}):[el('p','No rides yet. Finish one with the camera and it will show here.')]));$('lclear').hidden=!L.length;$('lclear').textContent='Clear ride history'}
+$('blog').onclick=()=>{drawLog();openS('log','start')};$('lback').onclick=()=>{$('log').hidden=true;$('start').hidden=false};
+$('lclear').onclick=()=>{if($('lclear').textContent!=='Tap again to clear'){$('lclear').textContent='Tap again to clear';return}store('cycleLog',[]);drawLog()};
+$('btv').onclick=async()=>{const m=$('tvmsg');m.hidden=false;if(document.fullscreenElement){document.exitFullscreen();m.hidden=true;return}
+  try{await document.documentElement.requestFullscreen({navigationUI:'hide'});try{await screen.orientation.lock('landscape')}catch{}$('btv').textContent='Exit TV';m.textContent='Now mirror this phone to your TV. On Samsung, swipe down and tap Smart View. Stand about 3 metres back so your whole body still shows.'}
+  catch{m.textContent='Full screen is not available here. You can still mirror this phone to your TV from its quick settings.'}};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){$('btv').textContent='TV mode';$('tvmsg').hidden=true;try{screen.orientation.unlock()}catch{}}});
+$('how').open=!(store('cycleLog')||[]).length;
+window.__t={gar,fakeCam:()=>{mode='cam';fake=true;pickRival('cam',ride.len)},get rv(){return rv},ghR,zone,land,cx,scene,mix,lost0:()=>laid=1e9,get obs(){return obs},cue,put,holeG,humpG,cows,autoG,demoT:()=>dm,b,ctl,tr,sim,render:()=>ren.render(scene,cam),hold:x=>paused=x,get ride(){return ride},info:ren.info,cam};
 </script>
 </body>
 </html>
