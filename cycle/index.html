@@ -44,6 +44,7 @@ body.setup #cam{left:0;bottom:0;width:100%;height:100%;border-radius:0}
 #prompt{position:absolute;left:12px;right:12px;bottom:calc(36vmin + 28px);margin:auto;width:fit-content;max-width:calc(100% - 24px);background:var(--sun);color:var(--ink);text-shadow:none;border-radius:12px;padding:10px 20px;font-size:clamp(26px,7vmin,54px);line-height:1.1;font-weight:800;text-align:center}
 #prompt:empty{display:none}
 body.setup #prompt{bottom:20px}body.setup #stats{right:auto;left:14px;bottom:auto;top:14px}body.setup :is(#speed,#info,#bar){display:none}
+#nitro{position:absolute;left:50%;transform:translateX(-50%);top:16px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}#nitro b{width:clamp(90px,16vw,200px);height:12px;border-radius:6px;background:#0007;overflow:hidden}#nitro i{display:block;height:100%;background:#ff8a1c}@media(orientation:portrait){#nitro{left:18px;right:auto;transform:none;top:auto;bottom:calc(36vmin + 96px)}}body.setup #nitro{display:none}
 #pts{position:absolute;right:16px;top:70px;text-align:right;font-weight:800}#score{font-size:clamp(40px,11vmin,80px);line-height:1}#mult{font-size:clamp(18px,4.6vmin,30px)}
 #pop{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:clamp(28px,8vmin,60px);font-weight:800;color:#fff;opacity:0;animation:pop 1.1s ease-out}#pop.bad{color:#ffd0c9}
 @keyframes pop{0%{opacity:0;transform:translateY(24px) scale(.8)}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
@@ -61,7 +62,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}dt{font-siz
 <body>
 <canvas id="gl"></canvas>
 <div id="cam" hidden><video id="v" playsinline muted></video><canvas id="sk"></canvas></div>
-<div id="hud" hidden><div id="speed"><span id="kmh">0</span> <small>km/h</small></div><div id="info"></div><div id="bar"><i></i></div><div id="pts"><div id="score">0</div><div id="mult"></div></div><div id="pop"></div>
+<div id="hud" hidden><div id="speed"><span id="kmh">0</span> <small>km/h</small></div><div id="info"></div><div id="bar"><i></i></div><div id="nitro" aria-hidden="true"><span>Turbo</span><b><i></i></b></div><div id="pts"><div id="score">0</div><div id="mult"></div></div><div id="pop"></div>
 <button class="alt" id="set">Settings</button><div id="prompt" aria-live="polite"></div><div id="stats"></div></div>
 <div class="sheet" id="start"><section class="stone">
 <header><h1>Cycle ride</h1></header>
@@ -70,13 +71,15 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}dt{font-siz
 <li>Set the camera at waist height, facing you.</li>
 <li>Stand 2 to 3 metres back on a clear floor, in shoes.</li>
 <li>March to pedal. Lean to steer round the bends.</li>
-<li>Hop over potholes and speed breakers. Raise both hands to brake. Bend low to go faster.</li>
+<li>Hop over potholes and speed breakers. Raise both hands to brake. Bend low for turbo.</li>
+<li>The rider copies your arms, head and back. Raise one hand to ring the bell.</li>
 </ol>
 <ol class="seat">
 <li>Sit or stand so your head, shoulders and hands show.</li>
 <li>Pump your fists up and down, one after the other, to pedal.</li>
 <li>Tilt your head left or right to steer.</li>
-<li>Bob up quickly to jump. Raise both hands above your head to brake. Duck to go faster.</li>
+<li>Bob up quickly to jump. Raise both hands above your head to brake. Duck or lean towards the screen for turbo.</li>
+<li>The rider copies your arms and head. Raise one hand to ring the bell.</li>
 </ol>
 </details>
 <div class="pick">
@@ -127,7 +130,7 @@ class BodyControl{
   // Desk mode: only head, shoulders and hands. Unit = shoulder width.
   measureSeat(p,a){const X=i=>p[i].x*a,Y=i=>p[i].y,q=(i,j)=>[X(i)-X(j),Y(i)-Y(j)],e=q(3,6),r=q(7,8),ears=Math.min(p[7].visibility,p[8].visibility)>.5;
     return{x:(X(11)+X(12))/2,sh:(Y(11)+Y(12))/2,nose:Y(0),w:Math.hypot(...q(11,12)),ang:Math.atan2(e[1]+(ears?r[1]:0),e[0]+(ears?r[0]:0))*180/Math.PI,
-      wl:Y(15),wr:Y(16),hands:Math.min(p[15].visibility,p[16].visibility)>.35&&Math.max(Y(15),Y(16))<1.1,up:Math.max(Y(15),Y(16))}}
+      elb:Math.min(p[13].visibility,p[14].visibility)>.5?Math.max(Y(13),Y(14)):9,wl:Y(15),wr:Y(16),hands:Math.min(p[15].visibility,p[16].visibility)>.35&&Math.max(Y(15),Y(16))<1.1,up:Math.max(Y(15),Y(16))}}
   updateSeat(p,a,t){const o=this.out,dt=Math.min(200,this.lastT?t-this.lastT:33);this.lastT=t;o.jump=false;
     if(!(p&&[0,11,12].every(i=>p[i].visibility>.5&&p[i].y<1&&p[i].y>0))){if(t-this.seenT>500){o.state='missing';o.steer=0;o.brake=o.crouch=false;o.cadence=0;this.steps=[];this.buf=[];o.calib=0}return o}
     this.seenT=t;const m=this.measureSeat(p,a),B=this.buf;
@@ -135,9 +138,9 @@ class BodyControl{
       o.calib=Math.min(1,(t-this.calT)/5000);if(o.calib>=1&&B.length>=20){const med=g=>{const x=B.map(g).sort((i,j)=>i-j);return x[x.length>>1]};this.base={w:med(q=>q.w),ang:med(q=>q.ang),sh:med(q=>q.sh),nose:med(q=>q.nose)};this.buf=[];o.state='ride'}return o}
     o.state='ride';const b=this.base,W=b.w;this.lean+=(-(m.ang-b.ang)-this.lean)*(1-Math.exp(-dt/90));const l=this.lean*this.sens.steer,dead=5,full=23;o.steer=Math.abs(l)<dead?0:Math.sign(l)*Math.min(1,(Math.abs(l)-dead)/(full-dead));
     const shUp=(b.sh-m.sh)/W,noUp=(b.nose-m.nose)/W,need=.17/this.sens.jump;
-    o.brake=m.hands&&m.up<m.nose-.05*W;
-    if(!o.brake&&t-this.lastJump>800&&shUp>need*.75&&noUp>need){o.jump=true;this.jumps++;this.lastJump=t}
-    const low=noUp<-.32&&shUp<-.2;this.crouchT=low?this.crouchT+dt:0;o.crouch=this.crouchT>150;
+    o.brake=m.hands&&m.up<m.nose-.05*W||m.elb<m.sh-.12*W;
+    if(!o.brake&&m.w<1.16*W&&t-this.lastJump>800&&shUp>need*.75&&noUp>need){o.jump=true;this.jumps++;this.lastJump=t}
+    const low=noUp<-.32&&shUp<-.2||m.w>1.25*W;this.crouchT=low?this.crouchT+dt:0;o.crouch=this.crouchT>150;
     const d=(m.wr-m.wl)/W,th=.3/this.sens.pedal,s=!m.hands||o.brake?0:d>th?1:d<-th?-1:0;
     if(s&&s!==this.side){this.side=s;this.steps.push(t);this.stepCount++;if(this.steps.length>5)this.steps.shift()}
     const n=this.steps.length,since=n?t-this.steps[n-1]:1e9;if(since>1400){this.steps=[];this.side=0;o.cadence=0}else if(n>1){const gap=(this.steps[n-1]-this.steps[0])/(n-1);o.cadence=Math.min(220,60000/Math.max(gap,since))}
@@ -169,7 +172,7 @@ class BodyControl{
     const hipUp=(b.hip-m.hip.y)/S,shUp=(b.sh-m.sh.y)/S,foot=(b.foot-Math.max(m.al,m.ar))/S;
     const need=.1/this.sens.jump;
     if(t-this.lastJump>800&&hipUp>need&&shUp>need*.8&&(m.feet&&b.feet?foot>need*.6:hipUp>need*1.8)){o.jump=true;this.jumps++;this.lastJump=t}
-    const low=hipUp<-.16&&shUp<-.22;this.crouchT=low?this.crouchT+dt:0;o.crouch=this.crouchT>150;
+    const low=hipUp<-.16&&shUp<-.22||shUp<-.3;this.crouchT=low?this.crouchT+dt:0;o.crouch=this.crouchT>150;
     // brake: both wrists above the shoulders
     o.brake=m.hands&&m.wrists<m.sh.y-.25*S;
     // pedalling: knees must rise alternately; a crouch lifts both equally and cancels out
@@ -379,13 +382,36 @@ const beam=new T.SpotLight('#ffe9bd',0,46,.46,.7,1.1);beam.position.set(0,1.05,-
 const neck=tube(.045,mSkin);
 // middle joint of a two-bone limb, bent towards dir
 function joint(a,b,l1,l2,dir){const d=v3().subVectors(b,a),L=Math.min(d.length(),l1+l2-.002);d.normalize();const x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x)),n=dir.clone().addScaledVector(d,-dir.dot(d)).normalize();return a.clone().addScaledVector(d,x).addScaledVector(n,h)}
-function poseRider(b){const k=b.duck,hip=v3(0,1.01-.03*k,.2),sh=v3(0,1.44-.16*k,-.07-.13*k),steer=-b.lean*.22;
-  fork.rotation.y=steer;RW.rotation.x=FW.rotation.x=-b.roll;crank.rotation.x=-b.ph;
+// Body mirror: the rider copies the player's arms, head and back. Rider's left is the player's left.
+const mirZero=()=>({w:[0,0],roll:0,yaw:0,nod:0,lean:0,tilt:0,rise:0,duck:0}),mir=mirZero(),mt=mirZero(),mu=[v3(0,-1,0),v3(0,-1,0)],mf=[v3(0,-1,0),v3(0,-1,0)],tu=[v3(0,-1,0),v3(0,-1,0)],tf=[v3(0,-1,0),v3(0,-1,0)];let mn=null,mSeen=0,oneUp=[0,0],bellT=0;
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+function mirror(p,a){if(!p||[0,11,12].some(i=>p[i].visibility<.5))return;mSeen=simT;
+  const X=i=>p[i].x*a,Y=i=>p[i].y,sx=(X(11)+X(12))/2,sy=(Y(11)+Y(12))/2,ew=Math.max(.01,Math.hypot(X(3)-X(6),Y(3)-Y(6)));
+  const hips=Math.min(p[23].visibility,p[24].visibility)>.5&&!ctl.seat,hx=hips?(X(23)+X(24))/2:0,hy=hips?(Y(23)+Y(24))/2:0;
+  const now={w:Math.hypot(X(11)-X(12),Y(11)-Y(12)),sy,sx,roll:Math.atan2(Y(3)-Y(6),X(3)-X(6)),yaw:(X(0)-(X(3)+X(6))/2)/ew,nod:(Y(0)-(Y(3)+Y(6))/2)/ew,tilt:Math.atan2(Y(11)-Y(12),X(11)-X(12)),lean:hips?Math.atan2(sx-hx,hy-sy):0};
+  if(ctl.out.state!=='ride'||!mn){if(!mn)mn=now;else for(const k in now)mn[k]+=(now[k]-mn[k])*.15;Object.assign(mt,mirZero());return}
+  const W=mn.w,base=ctl.base?.sh??mn.sy,up=(base-sy)/W;
+  mt.roll=cl(-(now.roll-mn.roll),-.7,.7);mt.yaw=cl((now.yaw-mn.yaw)*.9,-1,1);mt.nod=cl(-(now.nod-mn.nod)*.6,-.5,.5);mt.tilt=cl(-(now.tilt-mn.tilt),-.5,.5);
+  mt.lean=hips?cl(-(now.lean-mn.lean)*1.6,-1,1):cl(-(sx-mn.sx)/W*.9,-1,1);mt.rise=cl(up*1.4,0,1);mt.duck=cl(Math.max((-up-.12)/.5,ctl.seat?(now.w/W-1.08)/.2:0),0,1);
+  // arms: directions of the upper arm and forearm; hands rest on the bars until they are lifted or stretched out
+  [[11,13,15],[12,14,16]].forEach(([S,E,H],i)=>{const e=p[E],h=p[H],seenE=e.visibility>.45,upE=e.y<p[S].y-.05;let ok=seenE&&h.visibility>.35&&h.y<1.08;
+    if(!ok&&!(seenE&&upE)){mt.w[i]=0;return}
+    const dir=(A,B,o)=>o.set(-(p[B].x-p[A].x)*a,-(p[B].y-p[A].y),cl((p[B].z??0)-(p[A].z??0),-.6,.3)*a*.55).normalize();
+    dir(S,E,tu[i]);if(ok)dir(E,H,tf[i]);else tf[i].set(tu[i].x*.3,1,0).normalize();
+    const hi=ok?(p[S].y-h.y)/(1.4*W):1,out=ok?Math.abs(h.x-p[S].x)*a/(1.4*W):0;mt.w[i]=Math.max(ss(-.62,-.32,hi),ss(.5,.72,out))});
+  // one hand held above the head rings the bell
+  for(let i=0;i<2;i++){const q=p[15+i],top=q.visibility>.4&&q.y<Math.min(Y(3),Y(6))-.15*W;oneUp[i]=top?oneUp[i]||simT:0}
+  if(ride?.go&&!!oneUp[0]!==!!oneUp[1]&&simT-(oneUp[0]||oneUp[1])>.3&&simT-bellT>2){bellT=simT;sfx('bell');for(const o of obs)if(o.type==='cow'&&!o.done&&o.s-b.s<30&&o.s>b.s){o.walk=(o.u<0?-1:1)*1.7;o.face=-Math.sign(o.walk)*Math.PI/2}}}
+function smoothMirror(dt){if(simT-mSeen>.6)Object.assign(mt,mirZero());const k=1-Math.exp(-dt*15),h=1-Math.exp(-dt*11);for(const n of['roll','yaw','nod','lean','tilt','rise','duck'])mir[n]+=(mt[n]-mir[n])*h;
+  for(let i=0;i<2;i++){mir.w[i]+=(mt.w[i]-mir.w[i])*k;mu[i].lerp(tu[i],k);mf[i].lerp(tf[i],k);if(mu[i].lengthSq()<.02)mu[i].copy(tu[i]);if(mf[i].lengthSq()<.02)mf[i].copy(tf[i])}}
+const flames=[-1,1].map(q=>{const f=add(new T.ConeGeometry(.07,.7,10).rotateX(Math.PI/2).translate(0,0,.35),new T.MeshBasicMaterial({color:'#ff8a1c',transparent:true,opacity:.85,toneMapped:false,depthWrite:false}));f.position.set(q*.1,.354,.62);f.castShadow=false;const c=new T.Mesh(new T.ConeGeometry(.035,.42,8).rotateX(Math.PI/2).translate(0,0,.21),new T.MeshBasicMaterial({color:'#bfeaff',toneMapped:false}));f.add(c);f.visible=false;return f});
+function poseRider(b){const k=Math.max(b.duck,mir.duck),hip=v3(mir.lean*.03,1.01-.03*k+.07*mir.rise,.2-.03*mir.rise),sh=v3(mir.lean*.17,1.44-.2*k+.07*mir.rise,-.07-.17*k),steer=-b.lean*.22;
+  flames.forEach((f,i)=>{f.visible=b.turboOn>.05;f.scale.set(1,1,b.turboOn*(.8+.35*Math.sin(simT*53+i*2)))});fork.rotation.y=steer;RW.rotation.x=FW.rotation.x=-b.roll;crank.rotation.x=-b.ph;
   torso.position.copy(hip).lerp(sh,.52);torso.quaternion.setFromUnitVectors(UP,tmp.subVectors(sh,hip).normalize());torso.scale.set(1.05,1,.78);hipB.position.copy(hip);
-  head.position.set(0,sh.y+.2-.03*k,sh.z-.09);head.rotation.set(.05,steer*.6,b.lean*.12);bar(neck,sh,head.position);
+  head.position.set(sh.x*1.15+mir.roll*.05,sh.y+.2-.03*k,sh.z-.09);head.rotation.set(.05+mir.nod+.25*k,steer*.6*(1-Math.min(1,Math.abs(mir.yaw)))+mir.yaw,b.lean*.12-mir.roll,'YXZ');bar(neck,sh,head.position);
   [-1,1].forEach((s,i)=>{const c=Math.cos(b.ph),n=Math.sin(b.ph),p=v3(s*.13,BB[1]+s*.165*c,BB[2]-s*.165*n);ped[i].position.copy(p);shoe[i].position.set(p.x,p.y+.055,p.z+.015);
     const h=v3(s*.085,hip.y,hip.z),an=v3(p.x,p.y+.1,p.z+.06),kn=joint(h,an,.45,.44,v3(s*.12,.25,-1));bar(thigh[i],h,kn);bar(shin[i],kn,an);knee[i].position.copy(kn);
-    const a=v3(s*.19,sh.y-.02,sh.z),ha=v3(s*.23,.24,.065).applyAxisAngle(UP,steer).add(fork.position),el=joint(a,ha,.29,.27,v3(s*.8,-.6,.3));bar(upper[i],a,el);bar(fore[i],el,ha);hand[i].position.copy(ha);shB[i].position.copy(a);elb[i].position.copy(el)});
+    const a=v3(sh.x+s*.19,sh.y-.02-s*mir.tilt*.17,sh.z),ha=v3(s*.23,.24,.065).applyAxisAngle(UP,steer).add(fork.position);let el=joint(a,ha,.29,.27,v3(s*.8,-.6,.3));const w=mir.w[i];if(w>.01){const e2=a.clone().addScaledVector(mu[i],.29/Math.max(.2,mu[i].length())),h2=e2.clone().addScaledVector(mf[i],.27/Math.max(.2,mf[i].length()));e2.lerp(el,1-w);ha.lerp(h2,w);const d=v3().subVectors(ha,a),L=d.length();if(L>.555)ha.copy(a).addScaledVector(d,.555/L);const bend=e2.sub(a.clone().add(ha).multiplyScalar(.5));el=bend.lengthSq()>1e-5?joint(a,ha,.29,.27,bend):el}else{const d=v3().subVectors(ha,a),L=d.length();if(L>.555)ha.copy(a).addScaledVector(d,.555/L)}bar(upper[i],a,el);bar(fore[i],el,ha);hand[i].position.copy(ha);shB[i].position.copy(a);elb[i].position.copy(el)});
   tail.material.emissiveIntensity=ctl.out.brake?5:.25}
 
 // ---------- Traffic, potholes, coins ----------
@@ -432,7 +458,7 @@ function spawn(){const gap=GAP[$('traffic').value],R=j=>hash(seed+slot*7,j);
     slot++}
   if(ride.len&&!ride.arch&&b.s>ride.len-230){ride.arch=true;put('arch',archG,ride.len,0)}}
 const tta=o=>(o.s-b.s)/Math.max(1.5,b.v/3.6-o.vs);
-function points(n,label){const v=n*(n>0?ride.mult:1);ride.score=Math.max(0,ride.score+v);const p=$('pop');p.textContent=`${v>0?'+':''}${v} ${label}`;p.style.animation='none';p.offsetWidth;p.style.animation='';p.className=v<0?'bad':''}
+function points(n,label){const v=n*(n>0?ride.mult:1);if(!n){const p=$('pop');p.textContent=label;p.style.animation='none';p.offsetWidth;p.style.animation='';p.className='';return}ride.score=Math.max(0,ride.score+v);const p=$('pop');p.textContent=`${v>0?'+':''}${v} ${label}`;p.style.animation='none';p.offsetWidth;p.style.animation='';p.className=v<0?'bad':''}
 function bump(label,o){ride.bumps++;ride.chain=0;ride.mult=1;points(-20,label);ghost=2.4;sfx('bump')}
 function world(dt){if(!ride?.go)return;spawn();ghost=Math.max(0,ghost-dt);const ps=ride.ps??b.s;ride.ps=b.s;
   for(const o of obs){if(o.type==='arch')continue;const ds=o.s-b.s;
@@ -478,6 +504,8 @@ function tone(f0,f1,t0,len,type,vol){const o=ac.createOscillator(),g=ac.createGa
 function sfx(k){if(!ac||ac.state!=='running'||!$('sound').checked)return;
   if(k==='coin'){const f=880*2**((ride.chain%10)/12);tone(f,f,0,.09,'triangle',.22);tone(f*1.5,f*1.5,.06,.16,'triangle',.2)}
   else if(k==='bump')tone(150,45,0,.28,'square',.2);else if(k==='jump')tone(300,760,0,.2,'sine',.2);
+  else if(k==='bell'){for(const t of[0,.13])for(const f of[2093,2637,3322])tone(f,f,t,.5,'sine',.07)}
+  else if(k==='turbo'){tone(180,900,0,.5,'sawtooth',.09);tone(90,300,0,.7,'square',.05)}
   else if(k==='horn'){tone(420,415,0,.14,'sawtooth',.09);tone(420,415,.2,.24,'sawtooth',.09)}
   else if(k==='moo'){tone(190,120,0,.8,'sawtooth',.13)}
   else if(k==='win')[523,659,784,1047].forEach((f,i)=>tone(f,f,i*.14,.3,'triangle',.24))}
@@ -506,7 +534,7 @@ function placeRival(){const on=rv&&ride?.go;ghR.visible=!!on;if(!on)return;const
 function raceTalk(){if(!rv?.now||ride.t<4)return;const gap=b.s-rv.now.s,side=gap>2?1:gap<-2?-1:0;if(side&&side!==ride.side){if(ride.side)notice(side>0?`You passed the ${rv.name.toLowerCase()}!`:`The ${rv.name.toLowerCase()} passed you`,1.8);ride.side=side}}
 // ---------- Ride ----------
 const ctl=new BodyControl(),b={};let mode='',run=0,simT=0,said='',ride=null,laid=1e9,nextKm=0;
-function resetBike(){Object.assign(b,{s:0,u:-1.2,v:0,lean:0,duck:0,air:0,vy:0,ph:0,roll:0,shake:0,push:0});laid=1e9}
+function resetBike(){Object.assign(b,{s:0,u:-1.2,v:0,lean:0,duck:0,air:0,vy:0,ph:0,roll:0,shake:0,push:0,fuel:1,turbo:false,turboOn:0});laid=1e9}
 resetBike();
 const PC=/Windows|Macintosh|X11|CrOS/.test(navigator.userAgent)&&!/Android|Mobile/.test(navigator.userAgent);if(PC)$('play').value='seat';
 const cv=$('v'),sk=$('sk'),g2=sk.getContext('2d');
@@ -520,11 +548,12 @@ let toast=0;const notice=(s,sec=2.2)=>{say(s);toast=sec};
 function physics(dt){const o=ctl.out,on=mode&&!ride?.done,cad=on?o.cadence:0;
   b.lean+=((on?o.steer:0)-b.lean)*(1-Math.exp(-dt*9));b.duck+=((o.crouch&&on?1:0)-b.duck)*(1-Math.exp(-dt*8));
   const slope=d1(cy,b.s),off=Math.abs(b.u)>HALF-.2&&b.air<=0;
-  const goal=cad*.19*(1+.2*b.duck)*(1+.04*gar.gears);
-  b.v+=((goal>b.v?(goal-b.v)*.85:(goal-b.v)*(.28-.1*b.duck))-slope*21*(b.v>.5||slope<0?1:0)*(mode?1:0))*dt;
+  const want=on&&ride?.go&&o.crouch&&!o.brake;if(want&&!b.turbo&&b.fuel>.2){b.turbo=true;sfx('turbo');points(0,'Turbo!')}if(!want||b.fuel<=0)b.turbo=false;b.fuel=cl(b.fuel+(b.turbo?-dt/4.5:dt/10),0,1);b.turboOn+=((b.turbo?1:0)-b.turboOn)*(1-Math.exp(-dt*8));
+  const pd=cad*.19*(1+.04*gar.gears),goal=b.turbo?Math.max(pd,20)*1.5:pd;
+  b.v+=((goal>b.v?(goal-b.v)*(b.turbo?1.6:.85):(goal-b.v)*(.28-.1*b.duck))-slope*21*(b.v>.5||slope<0?1:0)*(mode?1:0))*dt;
   if(o.brake&&on||ride?.done)b.v-=26*dt;if(off)b.v-=b.v*(.7-.15*gar.tyres)*dt;
   b.v=Math.max(0,Math.min(60,b.v));const ms=b.v/3.6,m=d1(cx,b.s);
-  b.s+=ms*dt/Math.hypot(1,m);b.roll+=ms*dt/.354;if(cad)b.ph+=cad/60*Math.PI*dt;
+  b.s+=ms*dt/Math.hypot(1,m);b.roll+=ms*dt/.354;if(cad){b.ph+=cad/60*Math.PI*dt;if(ctl.stepCount!==b.stepN){b.stepN=ctl.stepCount;b.stepT=simT}const aim=(ctl.side>0?Math.PI:0)+Math.min(Math.PI,(simT-b.stepT)*cad/60*Math.PI),e=((aim-b.ph)%6.2832+9.4248)%6.2832-Math.PI;b.ph+=e*Math.min(1,dt*5)}
   // bends push the bike outwards, so the rider has to lean into them
   b.u+=(b.lean*(3.6+.15*gar.tyres)*Math.min(1,ms/3)-d2(cx,b.s)*ms*ms*(1.5-.2*gar.tyres))*dt;b.u=Math.max(-4.9,Math.min(4.9,b.u));
   b.shake=off?Math.min(1,ms/4):0;
@@ -542,7 +571,7 @@ function rules(dt){const o=ctl.out;if(!mode||!ride)return;
   if(ride.len&&b.s>=ride.len){ride.done=true;ride.wait=2.5;sfx('win');notice('Ride complete!',9)}
   else if(tip){say(tip);toast=.3}
   else if(toast<=0){if(Math.abs(b.u)>HALF-.2)notice(b.u>0?'Lean left':'Lean right',1);else if(b.v<1&&!o.brake)say('March to pedal!');else say('')}
-  $('kmh').textContent=Math.round(b.v);const s=Math.floor(ride.t);
+  $('nitro').lastChild.firstChild.style.width=b.fuel*100+'%';$('kmh').textContent=Math.round(b.v);const s=Math.floor(ride.t);
   $('info').textContent=`${Math.floor(b.s)} m\n${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`+(rv?.now&&ride.t>1?`\n${rv.name} ${Math.abs(Math.round(rv.now.s-b.s))} m ${rv.now.s>b.s?'ahead':'behind'}`:'');$('bar').firstChild.style.width=ride.len?Math.min(100,b.s/ride.len*100)+'%':'0'}
 const look=new T.Vector3(),eye=new T.Vector3();let snap=true;
 function place(dt){
@@ -553,7 +582,7 @@ function place(dt){
   if(mode){at(b.s-back,b.u*.8,eye);eye.y=cy(b.s-back)+2.15+b.air*.3;at(b.s+9,b.u*.55,look);look.y=cy(b.s+9)+(portrait?.75:.9)}
   else{const a=performance.now()/9000;const g=!$('garage').hidden;eye.set(V.x+Math.cos(a)*(g?3.4:4.2),cy(b.s)+1.5,V.z+Math.sin(a)*(g?3.4:4.2));look.set(V.x,cy(b.s)+(g?-.35:portrait?-.1:.8),V.z)}
   const k=snap?1:1-Math.exp(-dt*7);if(!mode||snap)cam.position.copy(eye);else cam.position.lerp(eye,k),cam.position.z+=(eye.z-cam.position.z)*.5;snap=false;cam.up.set(Math.sin(b.lean*.05),1,0);cam.lookAt(look);
-  const f=(portrait?66:54)+Math.min(14,b.v*.3);if(Math.abs(f-cam.fov)>.05){cam.fov=f;cam.updateProjectionMatrix()}
+  const f=(portrait?66:54)+Math.min(14,b.v*.3)+b.turboOn*9;if(Math.abs(f-cam.fov)>.05){cam.fov=f;cam.updateProjectionMatrix()}
   light(b.s);scene.userData.sky.position.copy(cam.position);sunL.target.position.copy(root.position);sunL.position.copy(root.position).add(tmp.set(-22,26,-24))}
 // demo: a simple autopilot marching in front of the "camera"
 let dm={ph:0,t:0,lean:0};
@@ -563,15 +592,15 @@ function demo(dt){dm.t+=dt;const t=dm.t,go=t>5.6&&ride?.go;let goal=-1.2,hop=fal
       else{const u=o.u+o.vu*w;if(Math.abs(u-goal)<1.9)goal=u>0?u-2.2:u+2.2}}
     goal=Math.max(-2.7,Math.min(2.7,goal));if(hop&&t-(dm.hop??-9)>1.2)dm.hop=t}
   const want=go?Math.max(-18,Math.min(18,((goal-b.u)*1.1+d2(cx,b.s+3)*(b.v/3.6)**2*.42)*13)):0;dm.lean+=(want-dm.lean)*Math.min(1,dt*7);
-  const h=t-(dm.hop??-9),jump=h<.4;if(go)dm.ph+=dt*Math.PI*2.4;
-  const p=demoPose({ph:dm.ph,step:go&&!jump?1:0,lean:dm.lean,up:jump?.07*Math.sin(h/.4*Math.PI):0});ctl.update(p,.75,t*1000+1);skeleton(p,.75)}
-let fake=false;function sim(dt){simT+=dt;if(mode==='demo'||fake)demo(dt);if(ctl.out.jump&&!ctl.used&&ride?.go){b.vy=3.3;b.air=.001;sfx('jump')}ctl.used=ctl.out.jump;physics(dt);world(dt);farTraffic(dt);rules(dt);place(dt);placeRival();soundscape(dt)}
+  const h=t-(dm.hop??-9),jump=h<.4,duck=!jump&&t%24>20&&t%24<22.5&&!obs.some(o=>!o.done&&o.type!=='arch'&&o.s>b.s&&o.s-b.s<14);if(go)dm.ph+=dt*Math.PI*2.4;
+  const p=demoPose({ph:dm.ph,step:go&&!jump?1:0,lean:dm.lean,up:jump?.07*Math.sin(h/.4*Math.PI):0,down:duck?.08:0});ctl.update(p,.75,t*1000+1);mirror(p,.75);skeleton(p,.75)}
+let fake=false;function sim(dt){simT+=dt;if(mode==='demo'||fake)demo(dt);if(ctl.out.jump&&!ctl.used&&ride?.go){b.vy=3.3;b.air=.001;sfx('jump')}ctl.used=ctl.out.jump;physics(dt);world(dt);farTraffic(dt);rules(dt);smoothMirror(dt);place(dt);placeRival();soundscape(dt)}
 let prev=0,dpr=Math.min(2,devicePixelRatio||1),slow=0,paused=false,ms=16;
 function size(){const w=innerWidth,h=innerHeight,q=$('gfx').value;ren.setPixelRatio(q==='low'?Math.min(1,dpr):q==='high'?Math.min(2,devicePixelRatio||1):dpr);const sh=q!=='low';if(ren.shadowMap.enabled!==sh){ren.shadowMap.enabled=sh;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
   ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();snap=true;if(b.s!==undefined&&laid<1e9){place(0);ren.render(scene,cam)}}
 addEventListener('resize',size);$('gfx').addEventListener('input',()=>{readSens();size()});size();
 function loop(t){requestAnimationFrame(loop);const raw=t-prev;prev=t;if(paused||!raw)return;ms+=(Math.min(200,raw)-ms)*.05;
-  if($('gfx').value==='auto'&&ms>24&&dpr>.75){slow+=raw;if(slow>1500){dpr*=.82;slow=0;size()}}else slow=0;
+  if($('gfx').value==='auto'&&(ms>24||mode==='cam'&&ride?.go&&tr.worker&&tr.fps<18&&tr.fps>1)&&dpr>.7){slow+=raw;if(slow>1500){dpr*=.82;slow=0;size()}}else slow=0;
   sim(Math.min(.05,raw/1000));ren.render(scene,cam);
   if(mode)$('stats').textContent=`${Math.round(1000/ms)} fps`+(mode==='cam'?`, body ${Math.round(tr.fps)} fps, ${Math.round(tr.ms)} ms`:', demo rider')}
 requestAnimationFrame(loop);
@@ -591,7 +620,7 @@ async function loadTracker(){if(tr.ready)return;
   tr.ready=true}
 function lost(){tr.worker?.terminate();Object.assign(tr,{ready:false,worker:null,local:null,busy:false,errs:0});stop('Body tracking stopped. Start the ride again.')}
 function got(p,a,t,ms){tr.ms+=(ms-tr.ms)*.1;if(tr.last)tr.fps+=(1000/Math.max(1,t-tr.last)-tr.fps)*.08;tr.last=t;if(paused)return;
-  const j=ctl.update(p,a,t).jump;skeleton(p,a);if(j&&ride?.go&&b.air<=0){b.vy=3.3;b.air=.001;ctl.used=true;sfx('jump')}}
+  const j=ctl.update(p,a,t).jump;mirror(p,a);skeleton(p,a);if(j&&ride?.go&&b.air<=0){b.vy=3.3;b.air=.001;ctl.used=true;sfx('jump')}}
 function track(id){let seen=-1;const next=()=>cv.requestVideoFrameCallback?cv.requestVideoFrameCallback(f):requestAnimationFrame(f);
   async function f(){if(id!==run)return;next();if(tr.busy||cv.currentTime===seen||!cv.videoWidth)return;seen=cv.currentTime;const t=performance.now(),a=cv.videoWidth/cv.videoHeight;
     if(tr.worker){tr.busy=true;try{const img=await createImageBitmap(cv);tr.worker.postMessage({img,t,a,run:id},[img])}catch{tr.busy=false}}
@@ -607,7 +636,7 @@ let stream=null,lock=null,lastMode='cam';
 async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 function pickArea(){AREA=$('area').value;const l=+$('len').value;SEG=(l||2000)/4;LOOP=!l;fr.s=NaN;laid=1e9;snap=true}
 for(const i of['area','len','time'])$(i).addEventListener('input',()=>{if(!mode){b.s=$('area').value==='tour'?0:40;b.u=-1.2;pickArea()}});pickArea();
-function begin(m){readSens();if(m==='demo')ctl.seat=false;pickArea();mode=lastMode=m;run++;ctl.reset();resetBike();dm={ph:0,t:0,lean:0};said='';toast=0;snap=true;paused=false;const len=+$('len').value;ride={len,next:250,t:0,top:0,steps:0,steps0:0,go:false,done:false,score:0,coins:0,chain:0,mult:1,jumps:0,dodges:0,bumps:0,rec:[],rest:600,side:0};pickRival(m,len);clearWorld();audio();
+function begin(m){$('pop').textContent='';mn=null;Object.assign(mt,mirZero());readSens();if(m==='demo')ctl.seat=false;pickArea();mode=lastMode=m;run++;ctl.reset();resetBike();dm={ph:0,t:0,lean:0};said='';toast=0;snap=true;paused=false;const len=+$('len').value;ride={len,next:250,t:0,top:0,steps:0,steps0:0,go:false,done:false,score:0,coins:0,chain:0,mult:1,jumps:0,dodges:0,bumps:0,rec:[],rest:600,side:0};pickRival(m,len);clearWorld();audio();
   $('start').hidden=$('end').hidden=$('panel').hidden=$('garage').hidden=$('log').hidden=true;$('hud').hidden=$('cam').hidden=false;$('info').textContent='';$('msg').textContent='';document.body.classList.toggle('setup',m==='cam')}
 function release(){stream?.getTracks().forEach(t=>t.stop());stream=null;cv.srcObject=null;lock?.release?.().catch(()=>{});lock=null}
 function stop(msg=''){mode='';run++;ride=null;paused=false;clearWorld();release();window.speechSynthesis?.cancel();ctl.reset();b.v=b.duck=b.air=b.vy=0;document.body.classList.remove('setup');rv=null;ghR.visible=false;for(const i of['hud','cam','panel','end','garage','log'])$(i).hidden=true;$('start').hidden=false;$('msg').textContent=msg}
@@ -660,7 +689,7 @@ $('btv').onclick=async()=>{const m=$('tvmsg');m.hidden=false;if(document.fullscr
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){$('btv').textContent=PC?'Full screen':'TV mode';$('tvmsg').hidden=true;try{screen.orientation.unlock()}catch{}}});
 if(PC)$('btv').textContent='Full screen';
 $('how').open=!(store('cycleLog')||[]).length;
-window.__t={gar,fakeCam:()=>{mode='cam';fake=true;pickRival('cam',ride.len)},get rv(){return rv},ghR,zone,land,cx,scene,mix,lost0:()=>laid=1e9,get obs(){return obs},cue,put,holeG,humpG,cows,autoG,demoT:()=>dm,b,ctl,tr,sim,render:()=>ren.render(scene,cam),hold:x=>paused=x,get ride(){return ride},info:ren.info,cam};
+window.__t={mir,mt,feed:(p,a,t)=>{ctl.update(p,a,t);mirror(p,a)},seat:v=>{ctl.seat=v;ctl.reset();mn=null},setCam:()=>{mode='cam';fake=false},gar,fakeCam:()=>{mode='cam';fake=true;pickRival('cam',ride.len)},get rv(){return rv},ghR,zone,land,cx,scene,mix,lost0:()=>laid=1e9,get obs(){return obs},cue,put,holeG,humpG,cows,autoG,demoT:()=>dm,b,ctl,tr,sim,render:()=>ren.render(scene,cam),hold:x=>paused=x,get ride(){return ride},info:ren.info,cam};
 </script>
 </body>
 </html>
