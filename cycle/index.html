@@ -80,6 +80,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}dt{font-siz
 </ol>
 </details>
 <div class="pick">
+<label class="wide" id="camrow" hidden>Camera<select id="camsel"></select></label>
 <label class="wide">How you play<select id="play"><option value="stand">Standing, whole body</option><option value="seat">At a desk, upper body only</option></select></label>
 <label>Area<select id="area"><option value="tour">Tour of all four</option><option value="village">Village</option><option value="highway">Highway</option><option value="ghat">Ghat</option><option value="city">Night city</option></select></label>
 <label>Time of day<select id="time"><option value="own">Suits the area</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="evening">Evening</option><option value="night">Night</option></select></label>
@@ -109,11 +110,11 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}dt{font-siz
 <label>Pedal sensitivity<input id="sPedal" type="range" min="0.5" max="2" step="0.1" value="1"></label>
 <label>Steering sensitivity<input id="sSteer" type="range" min="0.5" max="2" step="0.1" value="1"></label>
 <label>Jump sensitivity<input id="sJump" type="range" min="0.5" max="2" step="0.1" value="1"></label>
-<label id="camrow" hidden>Camera<select id="camsel" style="max-width:70%"></select></label>
 <label>Graphics<select id="gfx"><option value="auto">Automatic</option><option value="high">High</option><option value="low">Low</option></select></label>
 <label><input id="voice" type="checkbox" checked style="width:22px;height:22px;vertical-align:middle"> Voice prompts</label>
 <label><input id="sound" type="checkbox" checked style="width:22px;height:22px;vertical-align:middle"> Game sounds</label>
 <label><input id="music" type="checkbox" checked style="width:22px;height:22px;vertical-align:middle"> Music that follows your steps</label>
+<label id="camrow2" hidden>Camera<select id="camsel2" style="max-width:70%"></select></label>
 <div class="row"><button class="go" id="recal">Calibrate again</button><button class="alt" id="exit">End ride</button><button class="alt" id="close">Close</button></div>
 </section>
 <script>
@@ -620,17 +621,23 @@ function finish(){const r=ride,avg=r.t?b.s/r.t*3.6:0,fmt=s=>`${Math.floor(s/60)}
     if(r.done&&r.len){const k='cycleGhost:'+keyOf(r.len),g=store(k);if(!g||r.t<g.t){r.rec.push(r.len*10,Math.round(b.u*10));store(k,{t:r.t,p:r.rec});note+=' Your ghost will ride this one next time.'}}}
   if(rv?.now&&r.done){const g=rv.p?rv.t:r.len/(rv.kmh/3.6)+rv.kmh/3.6/2.4,d=g-r.t;note=`${d>=0?'You beat':'You lost to'} the ${rv.name.toLowerCase()} by ${Math.abs(d).toFixed(1)} seconds. `+note}
   $('endh').textContent=r.done?'Ride complete':'Ride ended';stop();$('sum').replaceChildren(...rows.map(([k,v])=>{const d=document.createElement('div'),t=document.createElement('dt'),x=document.createElement('dd');t.textContent=k;x.textContent=v;d.append(t,x);return d}));$('best').textContent=note;$('start').hidden=true;$('end').hidden=false}
-async function openCam(id){const v={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},ask=x=>navigator.mediaDevices.getUserMedia({audio:false,video:x});let st;
-  try{st=await ask(id?{...v,deviceId:{exact:id}}:{...v,facingMode:'user'})}catch(e){if(!id||e.name==='NotAllowedError')throw e;st=await ask({...v,facingMode:'user'})}
-  stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=st;cv.srcObject=st;await cv.play();const tk=st.getVideoTracks()[0];tk.onended=()=>mode==='cam'&&stop('The camera was stopped. Start the ride again.');
-  const all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId),now=tk.getSettings().deviceId;$('camrow').hidden=all.length<2;$('camsel').replaceChildren(...all.map((d,i)=>{const o=el('option',d.label||`Camera ${i+1}`);o.value=d.deviceId;o.selected=d.deviceId===now;return o}))}
-$('camsel').onchange=async()=>{const id=$('camsel').value;store('cycleCam',id);try{await openCam(id);ctl.reset();if(ride)ride.go=false;said=''}catch(e){console.error(e);stop('That camera did not open. Close other apps using it and try again.')}};
+// phone cameras (Link to Windows), virtual cameras and face-login infrared cameras come last
+const camRank=l=>/virtual|link to windows|phone|obs|snap camera|droidcam|iriun|epoccam|manycam|xsplit|nvidia broadcast/i.test(l)?3:/\b(ir|infrared|hello|depth)\b/i.test(l)?2:0;
+async function camList(){return(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId&&d.label)}
+const bestCam=all=>{const saved=store('cycleCam');if(all.some(d=>d.deviceId===saved))return saved;return PC&&all.length?[...all].sort((a,b)=>camRank(a.label)-camRank(b.label))[0].deviceId:null};
+function showCams(all,now){for(const[row,sel]of[['camrow','camsel'],['camrow2','camsel2']]){$(row).hidden=all.length<2;$(sel).replaceChildren(...all.map(d=>{const o=el('option',d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,''));o.value=d.deviceId;o.selected=d.deviceId===now;return o}))}}
+async function openCam(id){const v={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},ask=x=>navigator.mediaDevices.getUserMedia({audio:false,video:x}),byId=x=>ask({...v,deviceId:{exact:x}});let st;
+  id=id||bestCam(await camList());
+  if(id)st=await byId(id);else{st=await ask({...v,facingMode:'user'});const want=bestCam(await camList());if(want&&want!==st.getVideoTracks()[0].getSettings().deviceId){st.getTracks().forEach(t=>t.stop());st=await byId(want)}}
+  stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=st;cv.srcObject=st;await cv.play();const tk=st.getVideoTracks()[0];tk.onended=()=>mode==='cam'&&stop('The camera was stopped. Start the ride again.');showCams(await camList(),tk.getSettings().deviceId)}
+for(const i of['camsel','camsel2'])$(i).onchange=async()=>{const id=$(i).value;store('cycleCam',id);showCams(await camList(),id);if(mode!=='cam')return;try{await openCam(id);ctl.reset();if(ride)ride.go=false;said=''}catch(e){console.error(e);stop('That camera did not open. Choose another camera, or close other apps using it.')}};
+if(navigator.mediaDevices?.enumerateDevices)camList().then(l=>{if(l.length)showCams(l,bestCam(l))}).catch(()=>{});
 async function startCam(){
   if(!navigator.mediaDevices?.getUserMedia){stop('The camera needs an https link. Open this page from your GitHub Pages address in Chrome.');return}
   $('bcam').disabled=true;$('bcam').textContent='Opening camera';
-  try{await openCam(store('cycleCam'));
+  try{await openCam();
     begin('cam');const id=run;paused=true;say('Loading body tracking');wake();await loadTracker();if(id===run){paused=false;track(id)}}
-  catch(e){console.error(e);stop(e.name==='NotAllowedError'?'Camera permission was refused. Allow it from the icon in the address bar, or open this page in Chrome.':e.name==='NotFoundError'?'No camera was found.':e.name==='NotReadableError'?'Another app is using the camera. Close it and try again.':'Body tracking did not load. Check the internet connection and try again.')}
+  catch(e){console.error(e);stop(e.name==='NotAllowedError'?'Camera permission was refused. Allow it from the icon in the address bar, or open this page in Chrome.':e.name==='NotFoundError'?'No camera was found.':e.name==='NotReadableError'||e.name==='OverconstrainedError'?'That camera did not open. Choose another camera, or close other apps using it.':'Body tracking did not load. Check the internet connection and try again.')}
   $('bcam').disabled=false;$('bcam').textContent='Start ride'}
 $('bcam').onclick=startCam;$('bdemo').onclick=()=>begin('demo');$('again').onclick=()=>{if(lastMode==='demo')begin('demo');else{$('end').hidden=true;$('start').hidden=false;startCam()}};$('home').onclick=()=>stop();
 $('set').onclick=()=>{$('panel').hidden=false};$('close').onclick=()=>{$('panel').hidden=true};
