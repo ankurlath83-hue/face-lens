@@ -615,19 +615,27 @@ function loop(t){requestAnimationFrame(loop);const raw=t-prev;prev=t;if(paused||
 requestAnimationFrame(loop);
 
 // ---------- Body tracking: in a worker when possible, so graphics never wait for it ----------
-const tr={cpu:PC,swapped:false,ready:false,worker:null,local:null,ms:0,fps:0,last:0,busy:false};
+const tr={cpu:store('cycleTrack')?.cpu??PC,swapped:false,ready:false,worker:null,local:null,ms:0,fps:0,last:0,busy:false};
 const workerCode=`let L;onmessage=async e=>{const d=e.data;if(d.init){try{const m=await import(d.lib+'/vision_bundle.mjs');const f=await m.FilesetResolver.forVisionTasks(d.lib+'/wasm',true);
 const mk=g=>m.PoseLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:d.model,delegate:g},runningMode:'VIDEO',numPoses:1});const o=d.cpu?['CPU','GPU']:['GPU','CPU'];try{L=await mk(o[0])}catch(x){L=await mk(o[1])}postMessage({ready:1})}catch(x){postMessage({fail:String(x)})}return}
 const t0=performance.now();let p=null,err;try{p=L.detectForVideo(d.img,d.t).landmarks[0]||null}catch(x){err=String(x)}d.img.close();postMessage({p,a:d.a,run:d.run,t:d.t,ms:performance.now()-t0,err})}`;
+function makeWorker(cpu){return new Promise((ok,no)=>{const w=new Worker(URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'})),{type:'module'}),to=setTimeout(()=>{w.terminate();no(Error('worker timeout'))},45000);
+  w.onerror=e=>{clearTimeout(to);w.terminate();no(e)};
+  w.onmessage=e=>{const d=e.data;if(d.ready){clearTimeout(to);ok(w);return}if(d.fail){clearTimeout(to);w.terminate();no(Error(d.fail));return}if(w!==tr.worker)return;
+    tr.busy=false;if(d.err){tr.errs=(tr.errs||0)+1;if(tr.errs>20)lost();return}tr.errs=0;if(d.run===run){got(d.p,d.a,d.t,d.ms);bench(d.p,d.ms)}};
+  w.postMessage({init:1,lib:LIB,model:MODEL,cpu})})}
+// first ride on a PC: time the processor and the graphics chip with the real picture, keep the faster one
+const bn={step:0,ms:[],a:0,old:null};const middle=x=>[...x].sort((i,j)=>i-j)[x.length>>1];
+function bench(p,ms){if(!PC||tr.swapped||bn.step===4||!p||store('cycleTrack'))return;if(bn.step===1)return;bn.ms.push(ms);if(bn.ms.length<30)return;const m=middle(bn.ms.slice(8));bn.ms=[];
+  if(bn.step===0){bn.a=m;bn.step=1;makeWorker(!tr.cpu).then(w=>{bn.next=w;bn.step=2}).catch(()=>{bn.step=4});return}
+  if(bn.step===2){bn.old=tr.worker;tr.worker=bn.next;tr.cpu=!tr.cpu;bn.step=3;return}
+  bn.step=4;if(m>bn.a){tr.worker.terminate();tr.worker=bn.old;tr.cpu=!tr.cpu}else bn.old.terminate();bn.old=bn.next=null;tr.busy=false;tr.ms=Math.min(m,bn.a);store('cycleTrack',{cpu:tr.cpu,a:Math.round(bn.a),b:Math.round(m)})}
 async function loadTracker(){if(tr.ready)return;
-  try{await new Promise((ok,no)=>{const w=new Worker(URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'})),{type:'module'});const to=setTimeout(()=>no(Error('worker timeout')),45000);
-      w.onerror=e=>{clearTimeout(to);w.terminate();no(e)};
-      w.onmessage=e=>{const d=e.data;if(d.ready){clearTimeout(to);tr.worker=w;ok()}else if(d.fail){clearTimeout(to);w.terminate();no(Error(d.fail))}else{tr.busy=false;if(d.err){tr.errs=(tr.errs||0)+1;if(tr.errs>20)lost();return}tr.errs=0;if(d.run===run)got(d.p,d.a,d.t,d.ms)}};
-      w.postMessage({init:1,lib:LIB,model:MODEL,cpu:tr.cpu})})}
+  try{tr.worker=await makeWorker(tr.cpu)}
   catch(e){console.warn('Tracking worker unavailable, using the page itself',e);const m=await import(LIB+'/vision_bundle.mjs'),f=await m.FilesetResolver.forVisionTasks(LIB+'/wasm');
     const mk=d=>m.PoseLandmarker.createFromOptions(f,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1});try{tr.local=await mk(tr.cpu?'CPU':'GPU')}catch{tr.local=await mk(tr.cpu?'GPU':'CPU')}}
   tr.ready=true}
-async function swapTracker(){const id=run;tr.cpu=!tr.cpu;tr.worker?.terminate();Object.assign(tr,{ready:false,worker:null,local:null,busy:true});try{await loadTracker()}catch(e){console.error(e);if(id===run)lost();return}tr.busy=false}
+async function swapTracker(){const id=run;for(const w of[bn.old,bn.next])w?.terminate();bn.step=4;tr.cpu=!tr.cpu;tr.worker?.terminate();Object.assign(tr,{ready:false,worker:null,local:null,busy:true});try{await loadTracker()}catch(e){console.error(e);if(id===run)lost();return}tr.busy=false}
 function lost(){tr.worker?.terminate();Object.assign(tr,{ready:false,worker:null,local:null,busy:false,errs:0});stop('Body tracking stopped. Start the ride again.')}
 function got(p,a,t,ms){tr.ms+=(ms-tr.ms)*.1;if(tr.last)tr.fps+=(1000/Math.max(1,t-tr.last)-tr.fps)*.08;tr.last=t;if(paused)return;
   const j=ctl.update(p,a,t).jump;look4(p);mirror(p,a);skeleton(p,a);if(j&&ride?.go&&b.air<=0){b.vy=3.3;b.air=.001;ctl.used=true;sfx('jump')}}
